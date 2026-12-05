@@ -4,7 +4,7 @@ import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
 import {
-  shopperSearchLabels,
+  shopperSearchLabel,
   type ShopperSearchDestination,
 } from "@/features/browse/search";
 import { ShopperSearch } from "./ShopperSearch";
@@ -15,7 +15,7 @@ export function MobileShopperSearch({
   destination?: ShopperSearchDestination;
 }) {
   const [open, setOpen] = useState(false);
-  const label = shopperSearchLabels[destination];
+  const label = shopperSearchLabel(destination);
 
   useEffect(() => {
     if (!open) return;

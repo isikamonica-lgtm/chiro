@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client';
 import { PageQueryDto } from '../common/page-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -11,10 +12,54 @@ import { SearchProductsDto } from './dto/search-products.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { distanceKm, NEARBY_KM, nearbyRule, Point } from './nearby';
 import { assertCanManageProduct } from './product-rules';
+import { publicProductWhere } from './visibility';
 
 const withCategory = {
   category: { select: { id: true, name: true } },
 } as const;
+
+// What a shopper gets for one product, in the list and on its own page.
+const listingSelect = {
+  id: true,
+  name: true,
+  description: true,
+  price: true,
+  unit: true,
+  stock: true,
+  imageUrl: true,
+  ...withCategory,
+  vendor: {
+    select: {
+      id: true,
+      businessName: true,
+      latitude: true,
+      longitude: true,
+      location: { select: { id: true, name: true } },
+    },
+  },
+} as const;
+
+type Found = Prisma.ProductGetPayload<{ select: typeof listingSelect }>;
+
+// The shop's exact position is used here and not sent to the client.
+function withDistance(
+  { vendor: { latitude, longitude, ...vendor }, ...product }: Found,
+  point: Point | null,
+) {
+  return {
+    ...product,
+    vendor,
+    distanceKm: point ? distanceKm(point, { latitude, longitude }) : 0,
+  };
+}
+
+function present(item: ReturnType<typeof withDistance>, point: Point | null) {
+  return {
+    ...item,
+    distanceKm: point ? Math.round(item.distanceKm * 100) / 100 : null,
+    nearby: point ? item.distanceKm <= NEARBY_KM : null,
+  };
+}
 
 @Injectable()
 export class ProductsService {
@@ -39,8 +84,7 @@ export class ProductsService {
     });
   }
 
-  // The public list. Hidden products and shops that are not approved,
-  // or whose owner is suspended, never appear.
+  // The public list. publicProductWhere decides what may appear.
   async search(query: SearchProductsDto) {
     const { page, limit, scope, search, categoryId, minPrice, maxPrice } =
       query;
@@ -60,8 +104,7 @@ export class ProductsService {
     // pilot; a large catalogue would need the database to measure distance.
     const found = await this.prisma.product.findMany({
       where: {
-        isVisible: true,
-        vendor: { status: 'APPROVED', user: { isActive: true } },
+        ...publicProductWhere,
         categoryId,
         price: { gte: minPrice, lte: maxPrice },
         ...(search && {
@@ -71,45 +114,30 @@ export class ProductsService {
           ],
         }),
       },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        price: true,
-        unit: true,
-        stock: true,
-        imageUrl: true,
-        ...withCategory,
-        vendor: {
-          select: {
-            id: true,
-            businessName: true,
-            latitude: true,
-            longitude: true,
-            location: { select: { id: true, name: true } },
-          },
-        },
-      },
+      select: listingSelect,
       orderBy: { id: 'desc' },
     });
 
-    // The shop's exact position is used here and not sent to the client.
-    const listings = found.map(
-      ({ vendor: { latitude, longitude, ...vendor }, ...product }) => ({
-        ...product,
-        vendor,
-        distanceKm: point ? distanceKm(point, { latitude, longitude }) : 0,
-      }),
-    );
+    const listings = found.map((product) => withDistance(product, point));
     const ranked = point ? nearbyRule(listings, scope) : listings;
     const items = ranked
       .slice((page - 1) * limit, page * limit)
-      .map((item) => ({
-        ...item,
-        distanceKm: point ? Math.round(item.distanceKm * 100) / 100 : null,
-        nearby: point ? item.distanceKm <= NEARBY_KM : null,
-      }));
+      .map((item) => present(item, point));
     return { items, page, limit, total: ranked.length };
+  }
+
+  // One public product. Anything the public may not see answers 404,
+  // the same as an id that doesn't exist.
+  async findOne(id: number, locationId?: number) {
+    const point = await this.browsingPoint(locationId);
+    const found = await this.prisma.product.findFirst({
+      where: { id, ...publicProductWhere },
+      select: listingSelect,
+    });
+    if (!found) {
+      throw new NotFoundException('Product not found');
+    }
+    return present(withDistance(found, point), point);
   }
 
   // The vendor's own list, hidden products included.

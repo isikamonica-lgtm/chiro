@@ -1,5 +1,7 @@
 import featuredSampleProducts from "./featured-products.fixture.json";
 import type { ProductPurchase } from "./purchase";
+import { findStoreForProduct } from "./stores";
+import { cachedLiveProduct } from "./live-products";
 
 type ProductImage = {
   url: string;
@@ -21,6 +23,10 @@ export type ProductSummary = {
   id: string;
   name: string;
   vendor: string;
+  vendorId?: string;
+  source?: "live";
+  apiId?: number;
+  distanceKm?: number | null;
   locality: string;
   price: number;
   previousPrice?: number;
@@ -43,7 +49,7 @@ export type SampleProduct = ProductSummary & {
   isBestSeller?: boolean;
 };
 
-export const sampleProducts: readonly SampleProduct[] = [
+const sampleInventory: readonly SampleProduct[] = [
   {
     id: "seasonal-fruit-basket",
     name: "Seasonal fruit basket",
@@ -285,8 +291,24 @@ export const sampleProducts: readonly SampleProduct[] = [
   ...featuredSampleProducts,
 ];
 
+// Adapt legacy fixture names once; consumers use the stable store ID.
+export const sampleProducts: readonly SampleProduct[] = sampleInventory.map(
+  (product) => ({
+    ...product,
+    vendorId: product.vendorId ?? findStoreForProduct(product)?.id,
+  }),
+);
+
 export function findProduct(id: string | undefined) {
-  return sampleProducts.find((product) => product.id === id);
+  return (
+    sampleProducts.find((product) => product.id === id) ?? cachedLiveProduct(id)
+  );
+}
+export function productDetailsPath(id: string) {
+  const live = /^live-(\d+)$/.exec(id);
+  return live
+    ? `/products/live/${live[1]}`
+    : `/products/${encodeURIComponent(id)}`;
 }
 
 const priceFormat = new Intl.NumberFormat("en-KE", {

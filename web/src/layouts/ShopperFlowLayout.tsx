@@ -27,13 +27,13 @@ export function ShopperFlowLayout({ section }: ShopperFlowLayoutProps) {
         <div
           className={
             "mx-auto flex min-h-16 flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6 " +
-            (isAccount ? "max-w-7xl" : "max-w-5xl")
+            (isAccount || section ? "max-w-7xl" : "max-w-5xl")
           }
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-3">
             <ChiroHomeLink />
             {section && (
-              <span className="border-l pl-3 font-heading text-sm font-semibold">
+              <span className="hidden border-l pl-3 font-heading text-sm font-semibold sm:inline">
                 {section}
               </span>
             )}
@@ -76,13 +76,15 @@ export function ShopperFlowLayout({ section }: ShopperFlowLayoutProps) {
         id="main-content"
         tabIndex={-1}
         className={
-          "mx-auto px-4 py-6 sm:px-6 sm:py-10 " +
-          (isAccount ? "max-w-7xl" : "max-w-5xl")
+          section
+            ? undefined
+            : "mx-auto px-4 py-6 sm:px-6 sm:py-10 " +
+              (isAccount ? "max-w-7xl" : "max-w-5xl")
         }
       >
         <Outlet />
       </main>
-      {(isCart || isCheckout || isAccount || isWishlist) && (
+      {(section || isCart || isCheckout || isAccount || isWishlist) && (
         <MarketplaceFooter />
       )}
     </>

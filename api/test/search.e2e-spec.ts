@@ -20,6 +20,8 @@ describe('Product search (e2e)', () => {
     far: `Far sukuma ${run}`,
   };
 
+  const ids: Record<string, number> = {};
+
   // A shop this many km north of the shopper, selling one product.
   const shop = async (
     key: string,
@@ -51,7 +53,7 @@ describe('Product search (e2e)', () => {
         status,
       },
     });
-    await prisma.product.create({
+    const product = await prisma.product.create({
       data: {
         vendorId: vendor.id,
         categoryId,
@@ -62,6 +64,7 @@ describe('Product search (e2e)', () => {
         isVisible,
       },
     });
+    ids[key] = product.id;
   };
 
   const search = (query: Record<string, string | number> = {}) =>
@@ -174,5 +177,51 @@ describe('Product search (e2e)', () => {
     await search({ locationId: 999999999 }).expect(404);
     await search({ locationId: '99999999999' }).expect(400);
     await search({ categoryId: '99999999999' }).expect(400);
+  });
+
+  const open = (id: number | string, query: Record<string, number> = {}) =>
+    request(app.getHttpServer()).get(`/products/${id}`).query(query);
+
+  it('opens one product without a login, with its distance', async () => {
+    const res = await open(ids.near, { locationId: homeId }).expect(200);
+    expect(res.body).toMatchObject({
+      id: ids.near,
+      name: names.near,
+      price: '50',
+      distanceKm: 2,
+      nearby: true,
+      vendor: { location: { id: homeId } },
+    });
+    expect(res.body.vendor).not.toHaveProperty('latitude');
+  });
+
+  it('leaves distance empty when no place is sent', async () => {
+    const res = await open(ids.far).expect(200);
+    expect(res.body).toMatchObject({ distanceKm: null, nearby: null });
+  });
+
+  it.each(['waiting', 'hidden', 'suspended'])(
+    'answers 404 for the %s product',
+    async (key) => {
+      await open(ids[key]).expect(404);
+    },
+  );
+
+  // A decision, not an accident: it can be restocked, and links keep working.
+  it('keeps a sold-out product visible', async () => {
+    const where = { id: ids.near };
+    await prisma.product.update({ where, data: { stock: 0 } });
+    const one = await open(ids.near).expect(200);
+    expect(one.body.stock).toBe(0);
+    const list = await search().expect(200);
+    expect(found(list.body)).toContain(names.near);
+    await prisma.product.update({ where, data: { stock: 5 } });
+  });
+
+  it('answers 404 for no such id and 400 for a bad one', async () => {
+    await open(2_147_483_647).expect(404);
+    for (const bad of ['abc', '0', '1.5', '99999999999']) {
+      await open(bad).expect(400);
+    }
   });
 });

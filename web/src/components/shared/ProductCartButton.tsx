@@ -30,14 +30,20 @@ export function ProductCartButton({
     cart.find((item) => item.productId === product.id && item.sizeId === sizeId)
       ?.quantity ?? 0;
   const maximum = listing ? getCartQuantityLimit(cart, listing, size) : 0;
-  const unavailable = !product.inStock || (!onAddToCart && quantity >= maximum);
-  const label = !product.inStock
-    ? "Out of stock"
-    : unavailable
-      ? "Limit reached"
-      : quantity > 0
-        ? "Add another"
-        : "Add to cart";
+  const unavailable =
+    product.source === "live" ||
+    !product.inStock ||
+    (!onAddToCart && quantity >= maximum);
+  const label =
+    product.source === "live"
+      ? "Live cart connection pending"
+      : !product.inStock
+        ? "Out of stock"
+        : unavailable
+          ? "Limit reached"
+          : quantity > 0
+            ? "Add another"
+            : "Add to cart";
   return (
     <Button
       type="button"
@@ -51,7 +57,13 @@ export function ProductCartButton({
           ? `${product.name}: ${label}`
           : `Add ${product.name}${size ? ", " + size.label : ""} to cart`
       }
-      className={cn("relative z-10", className)}
+      className={cn(
+        "relative z-10",
+        product.source === "live" &&
+          showLabel &&
+          "h-auto min-h-11 max-w-full whitespace-normal",
+        className,
+      )}
       onClick={() =>
         onAddToCart
           ? onAddToCart(product.id)

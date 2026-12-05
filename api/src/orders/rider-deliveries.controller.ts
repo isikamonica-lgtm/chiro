@@ -4,6 +4,7 @@ import {
   Param,
   ParseIntPipe,
   Patch,
+  Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -25,9 +26,20 @@ export class RiderDeliveriesController {
     return this.orders.riderList(req.user.id);
   }
 
+  // Must stay ABOVE @Get(':id'), or "available" is read as an id.
+  @Get('available')
+  available() {
+    return this.orders.availableDeliveries();
+  }
+
   @Get(':id')
   one(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     return this.orders.riderOne(req.user.id, id);
+  }
+
+  @Post(':id/accept')
+  accept(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.orders.acceptDelivery(req.user.id, id);
   }
 
   @Patch(':id/picked-up')

@@ -105,10 +105,11 @@ function matchesPromotion(product: SampleProduct, promotion: string) {
 
 export function filterCatalogue(
   filters: ReturnType<typeof readCatalogueFilters>,
+  source: readonly SampleProduct[] = sampleProducts,
 ) {
   const query = filters.query.toLowerCase();
   const [minPrice, maxPrice] = filters.price;
-  const results = sampleProducts
+  const results = source
     .map((product) => ({ product, relevance: relevance(product, query) }))
     .filter(
       ({ product, relevance }) =>

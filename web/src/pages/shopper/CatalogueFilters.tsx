@@ -194,17 +194,19 @@ export function CatalogueFilters({
   filters,
   onToggle,
   onPriceChange,
+  categoryOptions = categories,
 }: {
   filters: ReturnType<typeof readCatalogueFilters>;
   onToggle: (filter: CatalogueChoice, value: string) => void;
   onPriceChange: (value: number[]) => void;
+  categoryOptions?: readonly { value: string; label: string }[];
 }) {
   return (
     <div className="space-y-5">
       <FilterChoices
         legend="Categories"
         defaultOpen
-        options={categories}
+        options={categoryOptions}
         selected={filters.categories}
         onToggle={(value) => onToggle("category", value)}
       />

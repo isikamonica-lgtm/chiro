@@ -86,6 +86,7 @@ export class CheckoutService {
           create: items.map((i) => ({
             productId: i.productId,
             productName: i.product.name,
+            unit: i.product.unit,
             unitPrice: i.product.price,
             quantity: i.quantity,
           })),

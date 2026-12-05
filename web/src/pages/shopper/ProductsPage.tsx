@@ -16,10 +16,21 @@ import {
   CatalogueHero,
   CatalogueLayout,
 } from "@/components/shared/CatalogueLayout";
+import { useBrowsingArea } from "@/features/shopper/browsing-area";
+import { NearbyProductsPage } from "./NearbyProductsPage";
 
 const pageSize = 12;
 
 export function ProductsPage() {
+  const area = useBrowsingArea();
+  return area ? (
+    <NearbyProductsPage key={area.id} area={area} />
+  ) : (
+    <SampleProductsPage />
+  );
+}
+
+function SampleProductsPage() {
   const [params, setParams] = useSearchParams();
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   const filters = readCatalogueFilters(params);
@@ -100,9 +111,15 @@ export function ProductsPage() {
       headingRef={resultsHeading}
       title={title}
       resultSummary={
-        totalPages > 1
-          ? `Showing ${firstIndex + 1}–${firstIndex + pageProducts.length} of ${products.length} sample products`
-          : `${products.length} sample ${products.length === 1 ? "product" : "products"}`
+        <>
+          <p>
+            Choose your browsing area in the header to load live nearby
+            products. The catalogue below is a sample preview.
+          </p>
+          {totalPages > 1
+            ? `Showing ${firstIndex + 1}–${firstIndex + pageProducts.length} of ${products.length} sample products`
+            : `${products.length} sample ${products.length === 1 ? "product" : "products"}`}
+        </>
       }
       sort={filters.sort}
       sortOptions={sorts}

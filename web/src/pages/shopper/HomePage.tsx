@@ -5,6 +5,7 @@ import { MarketplaceCallout } from "@/components/shared/MarketplaceCallout";
 import { ShopperNavigation } from "@/components/shared/ShopperNavigation";
 import { Button } from "@/components/ui/button";
 import { FeaturedProducts } from "./FeaturedProducts";
+import { HomeServiceSections } from "./HomeServiceSections";
 import { MarketplaceFooter } from "./MarketplaceFooter";
 import { MarketplaceGuide } from "./MarketplaceGuide";
 import { RecentFinds } from "./RecentFinds";
@@ -146,6 +147,7 @@ export function HomePage() {
         </section>
 
         <FeaturedProducts />
+        <HomeServiceSections />
 
         <section
           aria-label="Errands and selling on Chiro"

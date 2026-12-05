@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router";
 import { ArrowLeft, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RoutePending } from "@/components/shared/AppExperience";
 import {
   Pagination,
   PaginationContent,
@@ -156,7 +157,7 @@ export function AccountOrders({ preview }: { preview: boolean }) {
         </Button>
       </div>
     );
-  if (!preview && !loaded) return <p role="status">Loading your orders...</p>;
+  if (!preview && !loaded) return <RoutePending />;
   if (selected)
     return (
       <div className="space-y-5">

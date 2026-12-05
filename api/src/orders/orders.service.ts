@@ -33,6 +33,18 @@ const orderInclude = {
   items: true,
 } satisfies Prisma.OrderInclude;
 
+// What an unassigned tasker may see before accepting (no buyer details).
+const availableInclude = {
+  vendor: {
+    select: {
+      id: true,
+      businessName: true,
+      location: { select: { name: true } },
+    },
+  },
+    items: { select: { productName: true, quantity: true, unit: true } },
+} satisfies Prisma.OrderInclude;
+
 @Injectable()
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -86,7 +98,7 @@ export class OrdersService {
       where: { id: riderId, role: Role.RIDER, isActive: true },
     });
     if (!rider) {
-      throw new BadRequestException('That user is not an active rider');
+      throw new BadRequestException('That user is not an active tasker');
     }
     return this.prisma.order.update({
       where: { id: orderId },
@@ -151,6 +163,71 @@ export class OrdersService {
       OrderStatus.DELIVERED,
       { deliveredAt: new Date() },
     );
+  }
+
+  // Unassigned deliveries a tasker could accept.
+  availableDeliveries() {
+    return this.prisma.order.findMany({
+      where: {
+        riderId: null,
+        status: { in: [OrderStatus.PENDING, OrderStatus.READY] },
+      },
+      include: availableInclude,
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  async acceptDelivery(userId: number, orderId: number) {
+    await this.prisma.$transaction(async (tx) => {
+      // Lock this tasker's row: two quick accepts by the SAME tasker line up
+      // one behind the other, so they cannot both pass the "one active" check.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+
+      const tasker = await tx.user.findFirst({
+        where: { id: userId, role: Role.RIDER, isActive: true },
+      });
+      if (!tasker) {
+        throw new ForbiddenException('Only an active tasker can accept deliveries');
+      }
+
+      const active = await tx.order.count({
+        where: {
+          riderId: userId,
+          status: {
+            in: [OrderStatus.PENDING, OrderStatus.READY, OrderStatus.PICKED_UP],
+          },
+        },
+      });
+      if (active > 0) {
+        throw new ConflictException(
+          'Finish your current delivery before accepting another one',
+        );
+      }
+
+      // One conditional update: it only succeeds if nobody has taken it yet.
+      const taken = await tx.order.updateMany({
+        where: {
+          id: orderId,
+          riderId: null,
+          status: { in: [OrderStatus.PENDING, OrderStatus.READY] },
+        },
+        data: { riderId: userId },
+      });
+      if (taken.count === 0) {
+        const exists = await tx.order.findUnique({
+          where: { id: orderId },
+          select: { id: true },
+        });
+        if (!exists) {
+          throw new NotFoundException('Delivery not found');
+        }
+        throw new ConflictException(
+          'This delivery was already taken or is no longer available',
+        );
+      }
+    });
+    // Now it is theirs, so they can see the full details.
+    return this.riderOne(userId, orderId);
   }
 
   // ---------- helpers ----------

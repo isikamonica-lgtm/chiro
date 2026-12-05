@@ -9,10 +9,15 @@ import { ServiceIllustration, ServicePrice } from "./ServicePresentation";
 export function ServiceCard({
   service,
   catalogueSearch,
+  actionTabIndex,
+  headingLevel = 3,
 }: {
   service: ServiceListing;
   catalogueSearch?: string;
+  actionTabIndex?: number;
+  headingLevel?: 3 | 4;
 }) {
+  const Heading = `h${headingLevel}` as const;
   const category = browseCategories["/services"].find(
     ({ slug }) => slug === service.category,
   );
@@ -25,21 +30,23 @@ export function ServiceCard({
       <WishlistButton
         item={service}
         kind="service"
+        tabIndex={actionTabIndex}
         className="absolute top-2 right-2"
       />
       <div className="flex flex-1 flex-col gap-2 p-3">
         <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-primary">
           {category?.label}
         </p>
-        <h3 className="line-clamp-1 font-heading text-base leading-snug font-bold">
+        <Heading className="line-clamp-1 font-heading text-base leading-snug font-bold">
           <Link
             to={"/services/" + encodeURIComponent(service.id)}
             state={{ catalogueSearch }}
+            tabIndex={actionTabIndex}
             className="hover:underline after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2"
           >
             {service.name}
           </Link>
-        </h3>
+        </Heading>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">
             {service.provider.businessName}
@@ -87,6 +94,7 @@ export function ServiceCard({
           <Link
             to={"/services/" + encodeURIComponent(service.id)}
             state={{ catalogueSearch }}
+            tabIndex={actionTabIndex}
             aria-label={`View ${service.name} details`}
           >
             View service

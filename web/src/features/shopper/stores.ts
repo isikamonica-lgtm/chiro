@@ -1,4 +1,7 @@
-type SampleStoreProfile = {
+import type { ProductSummary } from "./products";
+
+export type SampleStoreProfile = {
+  id: string;
   vendor: string;
   locality: string;
   description: string;
@@ -19,6 +22,7 @@ type SampleStoreProfile = {
 
 export const sampleStoreProfiles: readonly SampleStoreProfile[] = [
   {
+    id: "corner-grocer",
     vendor: "Corner Grocer",
     locality: "Milimani",
     description:
@@ -39,6 +43,7 @@ export const sampleStoreProfiles: readonly SampleStoreProfile[] = [
     },
   },
   {
+    id: "market-greens",
     vendor: "Market Greens",
     locality: "Nakuru CBD",
     description:
@@ -51,6 +56,7 @@ export const sampleStoreProfiles: readonly SampleStoreProfile[] = [
     },
   },
   {
+    id: "neighbourhood-water-shop",
     vendor: "Neighbourhood Water Shop",
     locality: "Nakuru CBD",
     description:
@@ -60,9 +66,45 @@ export const sampleStoreProfiles: readonly SampleStoreProfile[] = [
     },
   },
   {
+    id: "town-appliances",
     vendor: "Town Appliances",
     locality: "Nakuru CBD",
     description:
       "A local appliance shop offering kitchen equipment for everyday use, including countertop blenders.",
   },
+  {
+    id: "home-basics",
+    vendor: "Home Basics",
+    locality: "Milimani",
+    description:
+      "A sample neighbourhood shop for everyday household and personal-care essentials.",
+  },
 ];
+
+export const findStore = (id: string | undefined) =>
+  sampleStoreProfiles.find((store) => store.id === id);
+export function findStoreForProduct(
+  product: Pick<ProductSummary, "vendor" | "locality" | "vendorId">,
+) {
+  return product.vendorId
+    ? findStore(product.vendorId)
+    : sampleStoreProfiles.find(
+        (store) =>
+          store.vendor === product.vendor &&
+          store.locality === product.locality,
+      );
+}
+export const storePath = (id: string) => "/vendors/" + encodeURIComponent(id);
+
+export function catalogueBaseFromState(value: unknown) {
+  if (typeof value !== "string" || !/^\/vendors\/[^/?#]+$/.test(value))
+    return "/products";
+  try {
+    const store = findStore(
+      decodeURIComponent(value.slice("/vendors/".length)),
+    );
+    return store ? storePath(store.id) : "/products";
+  } catch {
+    return "/products";
+  }
+}

@@ -12,7 +12,11 @@ import { ServiceCard } from "@/components/shared/ServiceCard";
 import { findService } from "@/features/shopper/services";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/session";
-import { findProduct, formatProductPrice } from "@/features/shopper/products";
+import {
+  findProduct,
+  formatProductPrice,
+  productDetailsPath,
+} from "@/features/shopper/products";
 import { getProductSizes } from "@/features/shopper/purchase";
 import {
   removeWishlistItem,
@@ -40,6 +44,13 @@ export default function WishlistPage({
           ? "Your saved products and services are kept in this browser for your account."
           : "Your guest wishlist is saved in this browser. Signed-in accounts have their own separate wishlists."}
       </p>
+      {kind === "product" &&
+        productIds.some((id) => id.startsWith("live-")) && (
+          <p className="text-xs text-muted-foreground">
+            Saved live-product details are browser snapshots. Opening a listing
+            rechecks its current price and stock.
+          </p>
+        )}
       <Tabs
         value={kind}
         onValueChange={(value) => {
@@ -166,7 +177,7 @@ function WishlistItems({
                   {product ? (
                     <h3 className="line-clamp-2 font-semibold">
                       <Link
-                        to={"/products/" + encodeURIComponent(id)}
+                        to={productDetailsPath(id)}
                         className="hover:underline"
                       >
                         {product.name}
@@ -174,7 +185,16 @@ function WishlistItems({
                     </h3>
                   ) : (
                     <h3 className="font-semibold">
-                      Product no longer available
+                      {id.startsWith("live-") ? (
+                        <Link
+                          to={productDetailsPath(id)}
+                          className="hover:underline"
+                        >
+                          Reload saved product details
+                        </Link>
+                      ) : (
+                        "Product no longer available"
+                      )}
                     </h3>
                   )}
                   {product && (

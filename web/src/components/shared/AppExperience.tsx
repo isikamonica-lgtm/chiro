@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -10,11 +11,12 @@ import {
 import { useLocation } from "react-router";
 import { LoaderCircle } from "lucide-react";
 
-const PendingContext = createContext<(pending: boolean) => void>(() => {});
+const PendingContext = createContext<() => () => void>(() => () => {});
 
 function pageName(path: string) {
   if (path === "/") return "Home";
   if (path === "/products") return "Products";
+  if (/^\/vendors\/[^/]+\/?$/.test(path)) return "Store";
   if (path.startsWith("/products/")) return "Product details";
   if (/^\/services\/[^/]+\/book\/?$/.test(path)) return "Request a quote";
   if (path === "/services") return "Services";
@@ -53,13 +55,10 @@ function pageName(path: string) {
   return "Page not found";
 }
 
-// One shared Suspense boundary reports real module loading to the page overlay.
+// Module and data loaders each hold a token; one finishing cannot hide another.
 export function RoutePending() {
-  const setPending = useContext(PendingContext);
-  useLayoutEffect(() => {
-    setPending(true);
-    return () => setPending(false);
-  }, [setPending]);
+  const registerPending = useContext(PendingContext);
+  useLayoutEffect(registerPending, [registerPending]);
   return null;
 }
 
@@ -137,7 +136,18 @@ export function AppExperience({ children }: { children: ReactNode }) {
   if (navigation.path !== pathname)
     setNavigation({ path: pathname, loading: true });
   const navigating = navigation.path !== pathname || navigation.loading;
-  const [pending, setPending] = useState(false);
+  const pendingSources = useRef(new Set<symbol>());
+  const [pendingCount, setPendingCount] = useState(0);
+  const registerPending = useCallback(() => {
+    const token = Symbol("page load");
+    pendingSources.current.add(token);
+    setPendingCount(pendingSources.current.size);
+    return () => {
+      if (pendingSources.current.delete(token))
+        setPendingCount(pendingSources.current.size);
+    };
+  }, []);
+  const pending = pendingCount > 0;
   const name = pageName(pathname);
   const loading = booting || navigating || pending;
   useLayoutEffect(() => {
@@ -172,7 +182,7 @@ export function AppExperience({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash, pending, booting]);
   return (
-    <PendingContext.Provider value={setPending}>
+    <PendingContext.Provider value={registerPending}>
       <div
         inert={loading}
         aria-busy={loading}

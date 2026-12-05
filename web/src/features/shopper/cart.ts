@@ -29,7 +29,7 @@ export function getCartItemSelection({
   sizeId,
 }: Pick<CartItem, "productId" | "sizeId">) {
   const product = findProduct(productId);
-  if (!product) return undefined;
+  if (!product || product.source === "live") return undefined;
   const sizes = getProductSizes(product);
   if (!sizes) return sizeId === null ? { product, size: undefined } : undefined;
   const size = sizes.find((option) => option.id === sizeId);

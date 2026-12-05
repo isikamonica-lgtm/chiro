@@ -32,6 +32,11 @@ import { ProductRecommendations } from "./ProductRecommendations";
 import { ProductReviews } from "./ProductReviews";
 import { StoreProfile } from "./StoreProfile";
 import { WishlistButton } from "@/components/shared/WishlistButton";
+import {
+  catalogueBaseFromState,
+  findStoreForProduct,
+  storePath,
+} from "@/features/shopper/stores";
 
 const productTabClass =
   "min-w-0 px-1 aria-selected:bg-secondary! aria-selected:font-semibold aria-selected:text-secondary-foreground!";
@@ -61,10 +66,12 @@ function RatingSummary({
 function ProductDetails({
   product,
   catalogueSearch,
+  catalogueBase,
   initialSizeId,
 }: {
   product: SampleProduct;
   catalogueSearch?: string;
+  catalogueBase?: string;
   initialSizeId?: string;
 }) {
   const [sizeId, setSizeId] = useState(initialSizeId);
@@ -73,6 +80,7 @@ function ProductDetails({
   const reviewsTab = useRef<HTMLButtonElement>(null);
   const cartItems = useCart();
   const { name, vendor, locality, rating } = product;
+  const store = findStoreForProduct(product);
   const sizes = getProductSizes(product);
   const size = sizes?.find(({ id }) => id === sizeId) ?? sizes?.[0];
   const price = size?.price ?? product.price;
@@ -134,7 +142,16 @@ function ProductDetails({
           </div>
           <p className="mt-2 inline-flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
             <Store aria-hidden="true" className="size-4" />
-            <span className="font-medium text-foreground">{vendor}</span>
+            {store ? (
+              <Link
+                to={storePath(store.id)}
+                className="font-medium text-foreground hover:underline"
+              >
+                {vendor}
+              </Link>
+            ) : (
+              <span className="font-medium text-foreground">{vendor}</span>
+            )}
             <span aria-hidden="true">·</span>
             {locality}
           </p>
@@ -299,12 +316,17 @@ function ProductDetails({
           <ProductReviews product={product} />
         </TabsContent>
         <TabsContent value="store" className="pt-4 pb-2">
-          <StoreProfile product={product} catalogueSearch={catalogueSearch} />
+          <StoreProfile
+            product={product}
+            catalogueSearch={catalogueSearch}
+            catalogueBase={catalogueBase}
+          />
         </TabsContent>
       </Tabs>
       <ProductRecommendations
         product={product}
         catalogueSearch={catalogueSearch}
+        catalogueBase={catalogueBase}
       />
     </>
   );
@@ -321,7 +343,7 @@ export default function ProductDetailsPage() {
       ? state.catalogueSearch
       : undefined;
   const catalogue = {
-    pathname: "/products",
+    pathname: catalogueBaseFromState(state?.catalogueBase),
     search: catalogueSearch ? `?${catalogueSearch}` : "",
   };
   const category = browseCategories["/products"].find(
@@ -345,9 +367,11 @@ export default function ProductDetailsPage() {
         <Button asChild variant="ghost" size="touch" className="-ml-2 px-2">
           <Link to={catalogue}>
             <ArrowLeft aria-hidden="true" className="size-4" />
-            {catalogueSearch === undefined
-              ? "Browse products"
-              : "Back to results"}
+            {catalogue.pathname !== "/products"
+              ? "Back to store"
+              : catalogueSearch === undefined
+                ? "Browse products"
+                : "Back to results"}
           </Link>
         </Button>
         {category && (
@@ -389,6 +413,7 @@ export default function ProductDetailsPage() {
           key={product.id + ":" + (initialSizeId ?? "")}
           product={product}
           catalogueSearch={catalogueSearch}
+          catalogueBase={catalogue.pathname}
           initialSizeId={initialSizeId}
         />
       ) : (

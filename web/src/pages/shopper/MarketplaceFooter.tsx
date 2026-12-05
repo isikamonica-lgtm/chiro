@@ -15,7 +15,7 @@ const footerGroups = [
     title: "Work with Chiro",
     links: [
       { label: "Sell on Chiro", to: "/sell" },
-      { label: "Tasker opportunities", to: "#why-community-first" },
+      { label: "Tasker opportunities", to: "/errands#become-tasker" },
     ],
   },
   {

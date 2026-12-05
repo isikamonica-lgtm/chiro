@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Search } from "lucide-react";
 import { useMatch, useNavigate, useSearchParams } from "react-router";
 import {
-  shopperSearchLabels,
+  shopperSearchLabel,
   type ShopperSearchDestination,
 } from "@/features/browse/search";
 
@@ -23,7 +23,7 @@ export function ShopperSearch({
   const isListing = useMatch(destination) !== null;
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") ?? "";
-  const label = shopperSearchLabels[destination];
+  const label = shopperSearchLabel(destination);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

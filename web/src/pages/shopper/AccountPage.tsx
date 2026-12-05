@@ -20,6 +20,7 @@ import {
   MessagesSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RoutePending } from "@/components/shared/AppExperience";
 import {
   Select,
   SelectContent,
@@ -374,7 +375,7 @@ function AccountContent() {
       onSaved={(profile) => setLoaded({ ...loaded, profile })}
     />
   ) : (
-    <p role="status">Loading your account…</p>
+    <RoutePending />
   );
 }
 
