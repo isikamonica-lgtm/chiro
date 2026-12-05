@@ -2,18 +2,27 @@
 
 Chiro is a local-first marketplace for Kenya. It helps buyers find products from nearby shops, check out with multiple vendors in one order and track delivery by local boda boda riders. Chiro is being built as a five-person PLP Full Stack Software Engineering capstone.
 
-**Live app and API** · URLs will be added after deployment is verified.  
+**Live app** · https://chiro-project.vercel.app  
+**Live API** · https://chiro-3btb.onrender.com  
 **Demo video or walkthrough** · The link will be added after the team records the capstone demo.
 
-[Project concept](concept.md) · [GitHub Priority board](https://github.com/users/StevetheRebel/projects/3/views/2)
+[Project concept](concept.md) · [Deployment guide](DEPLOYMENT.md) · [GitHub Priority board](https://github.com/users/StevetheRebel/projects/3/views/2)
 
-## Screenshots
+## See it in action
 
-After deployment, save three to six screenshots under `docs/screenshots/` and add them here with descriptive alt text. Capture the nearby marketplace, multi-vendor checkout, buyer order tracking, and the vendor, admin or rider screens used in the demo.
+Screens from the live app. The shop and cart show the sample catalogue, which appears before a browsing area is chosen. The admin screen shows sample figures.
+
+![Step 1, browse the shop: category filters and sample products priced in shillings](docs/screenshots/shop.jpg)
+
+![Step 2, check the cart: two sample items and an order summary](docs/screenshots/cart.jpg)
+
+![Step 3, add delivery details: checkout preview with a form and order summary](docs/screenshots/checkout.jpg)
+
+![Step 4, review the admin overview: sample totals and vendor applications](docs/screenshots/admin.jpg)
 
 ## Features
 
-The capstone MVP has the following planned features.
+The capstone MVP covers these features. The API doesn't have the vendor report yet, and [Known limitations](#known-limitations) lists what the web app doesn't use yet.
 
 - **Nearby discovery.** Show vendors within about 3 km of the buyer's selected browsing point first. Buyers can widen the search and choose their location manually.
 - **Vendor approval and catalogue.** Admins review applications. Approved vendors publish products and manage prices and stock.
@@ -31,11 +40,11 @@ Chiro serves buyers who want to shop closer to home, small vendors who want to r
 | --- | --- |
 | Frontend | React 19, TypeScript 7, Vite 8, React Router 7 and Tailwind CSS 4 in `web/`. |
 | Backend | NestJS 12 with TypeScript 6 in `api/`. |
-| Database | PostgreSQL with Prisma 7, configured in the backend scaffold. Database hosting is pending confirmation. |
+| Database | PostgreSQL with Prisma 7, hosted on Neon. |
 | Auth | JWT authentication with Passport and bcrypt; shopper sign-in, registration and account screens are connected to the API contract. |
-| Media | Cloudinary server-side image/video uploads. Credentials and the media database migration must be configured before live uploads. |
+| Media | Cloudinary server-side image/video uploads. Credentials aren't set on the live API, so uploads don't work there. |
 | Testing | Jest 30 and Supertest for the API, plus isolated Node media tests. Frontend build/lint and browser checks cover the shopper preview flows. |
-| Hosting | Frontend and API hosts are pending confirmation. |
+| Hosting | Web app on Vercel, API on Render. See the [deployment guide](DEPLOYMENT.md). |
 
 ## Setup
 
@@ -62,7 +71,7 @@ npm run seed
 npm run start:dev
 ```
 
-The API runs on `http://localhost:1510`. Optional demo data: with the API running, run `bash prisma/seed-demo.sh` from `api/` (needs `psql`).
+The API runs on `http://localhost:1510`. Optional demo data: set `DEMO_PASSWORD` in `.env`, then with the API running, run `bash prisma/seed-demo.sh` from `api/` (needs `psql`).
 
 For media uploads, follow the [Cloudinary setup guide](api/docs/media.md). Store Cloudinary credentials only in the API environment and apply the included migrations to the intended database. No real credentials are included in this repository.
 
@@ -84,11 +93,11 @@ Use the [frontend build and styling guide](web/style.md) when building or review
 
 - From `api/`, run `npm test` for unit tests and `npm run test:e2e` for API end-to-end tests.
 - From `api/`, run `npm run test:media` for the Cloudinary service and authenticated multipart route tests using mocked provider and database responses.
-- From `web/`, run `npm run lint` and `npm run build` to check the frontend scaffold.
+- From `web/`, run `npm run lint` and `npm run build` to check the frontend.
 
 ## How it works
 
-The [frontend build plan](web/docs/build-plan.md) records what is implemented and what still needs integration. Catalogue, cart and checkout currently use preview data; placing a live order remains disabled. Wishlist and saved addresses are browser-backed until their user-owned API persistence is connected.
+The [frontend build plan](web/docs/build-plan.md) records what is implemented and what still needs integration. The numbered steps below describe the full flow the API is built for. In the web app today, the shop shows live products once a browsing area is chosen, but the cart is kept in the browser and you can't place an order. Wishlist and saved addresses are also kept in the browser.
 
 1. A vendor applies with their business details and location. An admin reviews the application, and the approved vendor publishes a stocked product.
 2. A buyer selects a browsing location, sees nearby results first and can widen the search. The buyer checks out once with items from multiple vendors.
@@ -142,35 +151,52 @@ chiro/
 │   │   ├── App.tsx       Routes and starter screens
 │   │   └── index.css     Tailwind import and theme
 │   ├── style.md          Frontend build and styling rules
+│   ├── vercel.json       Serves the app for direct links
 │   └── vite.config.ts    React and Tailwind plugins
+├── docs/screenshots/     Screens from the live app
+├── DEPLOYMENT.md         Deploy steps and problems solved
 ├── README.md             Project overview, local access and setup
 └── concept.md            Product concept and MVP rules
 ```
 
 ## Team
 
-Chiro is a five-person capstone team covering project coordination, frontend development, backend development and integration. Team member names and GitHub handles will be listed here. Individual contributions and pull requests will be recorded in `CONTRIBUTIONS.md`.
+Chiro is a five-person capstone team.
+
+| Name | GitHub | Part |
+| --- | --- | --- |
+| Steve Okoth Odumbe | [StevetheRebel](https://github.com/StevetheRebel) | Team lead, buyer screens |
+| Nyanchama Obara | [nyanchama](https://github.com/nyanchama) | Vendor, admin and rider screens |
+| Vincent Odhiambo | [vinogola](https://github.com/vinogola) | Accounts, vendor approval, products and nearby search |
+| Austine Brian Omondi | [Austine33](https://github.com/Austine33) | Cart, checkout, orders and delivery |
+| Monica | [isikamonica-lgtm](https://github.com/isikamonica-lgtm) | Setup, demo data and deployment |
+
+Individual contributions and pull requests will be recorded in `CONTRIBUTIONS.md`.
 
 ## Known limitations
 
 - The MVP uses manual rider assignment. Automatic dispatch and online payments are planned for later phases.
 - Nearby discovery is based on an approximate 3 km radius. Delivery timing depends on vendor preparation time and the trip from each shop to the buyer.
-- Record any build limitations and their effect on the demo after testing the deployed app.
+- The web app can't place orders yet, and it doesn't use the cart API.
+- The vendor and admin screens show sample data. The rider screens use the API.
+- The live API sleeps when idle, so the first request can fail. Wait about a minute and try again.
+- Image and video uploads don't work on the live app.
+- The live shop lists test products.
 - The monthly product performance report for vendors (#6) is not built.
 
 ## Acknowledgements
 
 Built as a team capstone for the PLP Full Stack Software Engineering programme.
 
-## Portal previews
+## Portals
 
-The admin, vendor and tasker previews are now included in this repository. Use the normal frontend setup above; the original ZIP-copy instructions no longer apply.
+Each portal needs a signed-in account with the matching role. Use the normal frontend setup above.
 
-| Workspace | Local routes |
-| --- | --- |
-| Admin | `/admin` |
-| Vendor | `/vendor`, `/vendor/products`, `/vendor/insights` |
-| Tasker | `/tasker`, `/tasker/tasks`, `/tasker/history` |
-| Rider compatibility routes | `/rider`, `/rider/tasks`, `/rider/history` |
+| Workspace | Role | Routes | Data |
+| --- | --- | --- | --- |
+| Admin | Admin | `/admin` | Sample |
+| Vendor | Vendor | `/vendor`, `/vendor/products`, `/vendor/insights` | Sample |
+| Tasker | Rider | `/tasker`, `/tasker/tasks`, `/tasker/history` | Delivery API |
+| Rider compatibility routes | Rider | `/rider`, `/rider/tasks`, `/rider/history` | Delivery API |
 
-The vendor preview includes catalogue/stock controls and sample product performance insights. Taskers can accept a task, confirm pickup and mark it delivered; the demo permits one active task at a time. Task progress and delivery history use browser localStorage. These screens use the existing Chiro logo and public assets. Live task assignment, orders, earnings, stock and analytics still require API integration. See [the portal handoff reference](docs/portals-handoff.md) for the original team notes.
+See [the portal handoff reference](docs/portals-handoff.md) for the original team notes.

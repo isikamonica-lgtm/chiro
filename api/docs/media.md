@@ -20,7 +20,7 @@ Chiro uploads media through the authenticated Nest API. Cloudinary credentials s
    npx prisma generate
    ```
 
-4. Apply migrations to the intended database with `npx prisma migrate deploy`. This includes `20261205090000_add_media_assets` and any pending phone/photo migrations. These migrations have not been applied by the agent.
+4. Apply migrations to the intended database with `npx prisma migrate deploy`. This includes `20261205090000_add_media_assets` and any pending phone/photo migrations. The live API applies them during its Render build.
 5. Restart the API on port 1510. The Vite frontend sends `/api/media/upload` through its existing proxy to `/media/upload`.
 6. Sign in, open **My account > Profile & security**, choose a photo and press **Save profile**. Confirm it appears in Cloudinary and still appears after refreshing the account.
 
