@@ -169,7 +169,7 @@ Chiro is a five-person capstone team.
 | Nyanchama Obara | [nyanchama](https://github.com/nyanchama) | Vendor, admin and rider screens |
 | Vincent Odhiambo | [vinogola](https://github.com/vinogola) | Accounts, vendor approval, products and nearby search |
 | Austine Brian Omondi | [Austine33](https://github.com/Austine33) | Cart, checkout, orders and delivery |
-| Monica | [isikamonica-lgtm](https://github.com/isikamonica-lgtm) | Setup, demo data and deployment |
+| Monica Isika | [isikamonica-lgtm](https://github.com/isikamonica-lgtm) | Setup, demo data and deployment |
 
 Individual contributions and pull requests will be recorded in `CONTRIBUTIONS.md`.
 
