@@ -14,11 +14,11 @@ import { PageQueryDto } from '../../common/page-query.dto';
 import type { Scope } from '../nearby';
 
 // The largest id the database's integer column can hold.
-const MAX_ID = 2_147_483_647;
+export const MAX_ID = 2_147_483_647;
 
 // A number from the address. An empty box ("maxPrice=") counts as not sent,
 // because Number('') would be 0.
-const QueryNumber = () =>
+export const QueryNumber = () =>
   Transform(({ value }: { value: unknown }) =>
     value === '' ? undefined : Number(value),
   );
