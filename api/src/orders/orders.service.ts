@@ -42,7 +42,7 @@ const availableInclude = {
       location: { select: { name: true } },
     },
   },
-  items: { select: { productName: true, quantity: true } },
+    items: { select: { productName: true, quantity: true, unit: true } },
 } satisfies Prisma.OrderInclude;
 
 @Injectable()

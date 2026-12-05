@@ -144,6 +144,8 @@ export class CartService {
         id: item.id,
         productId: item.productId,
         name: item.product.name,
+        unit: item.product.unit,
+        imageUrl: item.product.imageUrl,
         unitPrice: item.product.price.toFixed(2),
         quantity: item.quantity,
         stock: item.product.stock,

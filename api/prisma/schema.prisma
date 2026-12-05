@@ -28,27 +28,27 @@ enum Role {
 }
 
 model User {
-  id         Int        @id @default(autoincrement())
+  id         Int          @id @default(autoincrement())
   name       String
-  email      String     @unique
+  email      String       @unique
   phone      String?
   photoUrl   String?
   password   String
-  role       Role       @default(CONSUMER)
+  role       Role         @default(CONSUMER)
   // false means an admin suspended this user. Login is refused.
-  isActive   Boolean    @default(true)
+  isActive   Boolean      @default(true)
   // The user's own place. Optional, so a seeded admin doesn't need one.
   locationId Int?
-  location   Location?  @relation(fields: [locationId], references: [id])
+  location   Location?    @relation(fields: [locationId], references: [id])
   vendor     Vendor?
   reviews    Review[]
   media      MediaAsset[]
   // AUSTINE: add the cart and order lists here with those tables (#4).
   cart       Cart?
   checkouts  Checkout[]
-  deliveries Order[]    @relation("RiderOrders")
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  deliveries Order[]      @relation("RiderOrders")
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
 
   @@index([locationId])
 }
@@ -287,6 +287,7 @@ model OrderItem {
   productName String
   unitPrice   Decimal @db.Decimal(10, 2)
   quantity    Int
+  unit        String  @default("item")
 
   @@index([orderId])
   @@index([productId])
