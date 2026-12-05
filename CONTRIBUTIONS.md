@@ -293,30 +293,11 @@ Documented collaboration included:
 - React Router
 - shadcn/ui
 - Lucide React
-- Claude Code (reported by Backend A)
+- Claude Code ( by Backend A)
 
-9. Outstanding Work and Integration Handoffs
-   The following items were identified as incomplete, requiring further integration, or needing a team decision in the source material:
-
-- Complete the vendor monthly product performance report (Issue #6).
-- Confirm the status and integration of the public product detail endpoint (PR #37).
-- Complete automated checkout and delivery-status tests.
-- Agree order cancellation and stock-restoration behaviour.
-- Agree delivery fees and payment handling before enabling live checkout.
-- Establish the live tasker-account creation process.
-- Complete end-to-end testing of Admin, Vendor and Tasker portals with valid role-specific accounts.
-- Connect service requests, conversations, provider quotes, booking confirmation and payments to backend APIs.
-- Define a separate backend contract for general errand requests and tasker assignment.
-- Establish a public approved-vendor storefront and product API.
-- Add backend persistence for wishlist and user-owned address-book records.
-- Apply and configure pending media migrations and Cloudinary credentials before enabling live media uploads.
-- Keep demo/test records clearly labelled and review their removal or replacement before production launch.
-- Review the full acceptance criteria for shopper issue #7 before closing it.
-  A feature described as a preview, sample, disabled action or pending integration in the build log must not be reported as a completed live backend workflow.
-
-10. Repository and Evidence
-    Project repository:
-    https://github.com/isikamonica-lgtm/chiro
+9. Repository and Evidence
+   Project repository:
+   https://github.com/isikamonica-lgtm/chiro
 
 Relevant recorded evidence includes:
 
