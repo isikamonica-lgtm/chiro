@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
+import { signOut } from "@/features/auth/session";
 import {
   ArrowUpRight,
   Bell,
@@ -89,9 +90,10 @@ export function PortalShell({
             </button>
             <div className="h-8 w-px bg-[#e7ebe5]" />
             <button
-              type="button"
-              className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-[#f6f8f5]"
-            >
+                type="button"
+                onClick={signOut}
+                className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-[#f6f8f5]"
+              >
               <span className="grid size-8 place-items-center rounded-full bg-[#e7efe5] text-xs font-bold text-forest">
                 {section === "Tasker"
                   ? "JM"

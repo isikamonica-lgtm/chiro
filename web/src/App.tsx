@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
+import type { ReactNode } from "react";
 import { AppExperience, RoutePending } from "@/components/shared/AppExperience";
-import { Link, Route, Routes } from "react-router";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
+import { useSession } from "@/features/auth/session";
 import { BrowseLayout } from "@/layouts/BrowseLayout";
 import { ShopperFlowLayout } from "@/layouts/ShopperFlowLayout";
 import { HomePage } from "@/pages/shopper/HomePage";
@@ -43,6 +45,37 @@ const ServiceDetailsPage = lazy(
 
 const pendingRoutes = [{ path: "/help", title: "Help & support" }];
 
+
+function PortalGuard({
+  allowedRole,
+  children,
+}: {
+  allowedRole: string;
+  children: ReactNode;
+}) {
+  const session = useSession();
+  const location = useLocation();
+
+  // No active session: send the user to sign in.
+  if (!session) {
+    return (
+      <Navigate
+        to="/sign-in"
+        replace
+        state={{ from: location }}
+      />
+    );
+  }
+
+  // Signed in, but does not have permission for this portal.
+  if (session.user.role.toUpperCase() !== allowedRole) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+
 function App() {
   return (
     <>
@@ -50,16 +83,90 @@ function App() {
       <AppExperience>
         <Suspense fallback={<RoutePending />}>
           <Routes>
-            <Route path="/admin" element={<AdminPortal />} />
-            <Route path="/vendor" element={<VendorPortal />} />
-            <Route path="/vendor/products" element={<VendorPortal />} />
-            <Route path="/vendor/insights" element={<VendorPortal />} />
-            <Route path="/tasker" element={<TaskerPortal />} />
-            <Route path="/tasker/tasks" element={<TaskerPortal />} />
-            <Route path="/tasker/history" element={<TaskerPortal />} />
-            <Route path="/rider" element={<TaskerPortal />} />
-            <Route path="/rider/tasks" element={<TaskerPortal />} />
-            <Route path="/rider/history" element={<TaskerPortal />} />
+            
+<Route
+  path="/admin"
+  element={
+    <PortalGuard allowedRole="ADMIN">
+      <AdminPortal />
+    </PortalGuard>
+  }
+/>
+
+<Route
+  path="/vendor"
+  element={
+    <PortalGuard allowedRole="VENDOR">
+      <VendorPortal />
+    </PortalGuard>
+  }
+/>
+<Route
+  path="/vendor/products"
+  element={
+    <PortalGuard allowedRole="VENDOR">
+      <VendorPortal />
+    </PortalGuard>
+  }
+/>
+<Route
+  path="/vendor/insights"
+  element={
+    <PortalGuard allowedRole="VENDOR">
+      <VendorPortal />
+    </PortalGuard>
+  }
+/>
+
+<Route
+  path="/tasker"
+  element={
+    <PortalGuard allowedRole="RIDER">
+      <TaskerPortal />
+    </PortalGuard>
+  }
+/>
+<Route
+  path="/tasker/tasks"
+  element={
+    <PortalGuard allowedRole="RIDER">
+      <TaskerPortal />
+    </PortalGuard>
+  }
+/>
+<Route
+  path="/tasker/history"
+  element={
+    <PortalGuard allowedRole="RIDER">
+      <TaskerPortal />
+    </PortalGuard>
+  }
+/>
+<Route
+  path="/rider"
+  element={
+    <PortalGuard allowedRole="RIDER">
+      <TaskerPortal />
+    </PortalGuard>
+  }
+/>
+<Route
+  path="/rider/tasks"
+  element={
+    <PortalGuard allowedRole="RIDER">
+      <TaskerPortal />
+    </PortalGuard>
+  }
+/>
+<Route
+  path="/rider/history"
+  element={
+    <PortalGuard allowedRole="RIDER">
+      <TaskerPortal />
+    </PortalGuard>
+  }
+/>
+
             <Route path="/" element={<HomePage />} />
             <Route
               path="/sign-in"
