@@ -4,7 +4,7 @@
 # Safe to run more than once. It needs:
 #   - the API running (users are created through POST /auth/register so passwords are hashed by the app)
 #   - psql installed
-#   - api/.env with DATABASE_URL
+#   - api/.env with DATABASE_URL and DEMO_PASSWORD
 # Run from the api/ folder:   bash prisma/seed-demo.sh
 set -euo pipefail
 
@@ -14,7 +14,12 @@ source .env
 set +a
 
 API="${API_URL:-http://localhost:1510}"
-PASSWORD="${DEMO_PASSWORD:-Password123!}"
+# The demo password is never stored in the repository. Set your own in api/.env.
+PASSWORD="${DEMO_PASSWORD:-}"
+if [[ ${#PASSWORD} -lt 8 || "$PASSWORD" == *['"\']* ]]; then
+  echo "Set DEMO_PASSWORD in api/.env: 8 characters or more, no double quotes or backslashes."
+  exit 1
+fi
 DOMAIN="example.com"
 
 # Safety: never write demo data to the shared Neon database by accident.
@@ -93,5 +98,5 @@ product "Lakeside Grocers"     "Groceries & Produce"  "Rice 2kg"                
 product "Lakeside Grocers"     "Household Essentials" "Bar soap"                  90 60
 
 echo
-echo "Done. Demo logins use the password: $PASSWORD"
+echo "Done. Demo logins use your DEMO_PASSWORD."
 echo "  admin@$DOMAIN, tasker1..2@$DOMAIN, vendor1..3@$DOMAIN, buyer1..2@$DOMAIN"
