@@ -45,9 +45,24 @@ Install dependencies separately in `api/` and `web/`.
 
 **The backend source directory is `/api` from the repository root.**
 
-1. Run backend commands from `api/`.
-2. Use `api/.env.example` to create a local `.env` and fill in the development settings. Keep local credentials out of version control.
-3. Follow the scaffold's install and database instructions, then run `npm run start:dev`. The API defaults to `http://localhost:1510`.
+You need Node.js and PostgreSQL 15 or newer. From the repository root:
+
+```bash
+cd api
+npm install
+cp .env.example .env
+```
+
+In `.env`, set `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Never commit `.env`. Then:
+
+```bash
+npx prisma migrate deploy
+npx prisma generate
+npm run seed
+npm run start:dev
+```
+
+The API runs on `http://localhost:1510`. Optional demo data: with the API running, run `bash prisma/seed-demo.sh` from `api/` (needs `psql`).
 
 For media uploads, follow the [Cloudinary setup guide](api/docs/media.md). Store Cloudinary credentials only in the API environment and apply the included migrations to the intended database. No real credentials are included in this repository.
 
