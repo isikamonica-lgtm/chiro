@@ -82,15 +82,31 @@ The [frontend build plan](web/docs/build-plan.md) records what is implemented an
 
 ## API overview
 
-The default local base URL is `http://localhost:1510`. Use the shared API contract to agree on exact methods, routes, payloads and responses across frontend and backend.
+Runs on `http://localhost:1510` by default. Protected routes need the header `Authorization: Bearer <token>`, where the token comes from `POST /auth/login`.
 
-| Area | Planned operations | Who uses it |
-| --- | --- | --- |
-| Accounts and vendor approval | Registration, sign-in, vendor applications, approval and category management | Buyers, vendors, admins and riders according to role |
-| Catalogue and discovery | Search nearby listings, widen results, view products and manage a vendor's own catalogue | Shoppers and approved vendors |
-| Checkout and orders | Check stock, submit one checkout across vendors and read fulfilment status by vendor | Buyers and vendors for their own orders |
-| Rider delivery | Assign a rider, view assigned deliveries and record pickup and delivery | Admins, vendors and assigned riders according to role |
-| Reporting | View monthly completed orders and units sold | Vendors for their own catalogue |
+| Method and path | Who can use it | What it does |
+|---|---|---|
+| `POST /auth/register`, `POST /auth/login` | Anyone | Create an account, get a token |
+| `GET /auth/me`, `PATCH /auth/me` | Signed in | Read or update your own account |
+| `GET /locations`, `GET /categories` | Anyone | Places and product categories |
+| `GET /products` | Anyone | Search, shops within about 3 km first; `scope=all` widens |
+| `GET /products/:id` | Anyone | One public product |
+| `POST /media/upload` | Signed in | Upload an image or video |
+| `POST /vendors` | Shopper or vendor | Apply to sell |
+| `GET /vendors/me` | Vendor | Your shop and its approval status |
+| `GET`, `POST /vendor/products`; `PATCH`, `DELETE /vendor/products/:id` | Vendor (must be approved) | Manage your own listings; delete hides the product |
+| `GET /vendor/orders`; `PATCH /vendor/orders/:id/ready` | Vendor | See your orders and mark them ready |
+| `GET /cart`; `POST /cart/items`; `PATCH`, `DELETE /cart/items/:id` | Shopper | Cart |
+| `POST /checkout`; `GET /checkout`; `GET /checkout/:id` | Shopper | Place and track orders |
+| `GET /rider/deliveries`, `/available`, `/:id`; `POST /:id/accept`; `PATCH /:id/picked-up`, `/:id/delivered` | Rider | Deliveries |
+| `GET`, `PATCH /admin/vendors` | Admin | Approve or reject vendors |
+| `POST`, `PATCH`, `DELETE /admin/categories` | Admin | Manage categories |
+| `GET`, `PATCH /admin/users` | Admin | List and suspend users |
+| `GET /admin/orders`, `/admin/orders/:id`; `PATCH /admin/orders/:id/rider`; `GET /admin/riders` | Admin | Orders and rider assignment |
+
+`PATCH` routes on `/admin/vendors` and `/admin/users` take an id: `/admin/vendors/:id`, `/admin/users/:id`.
+
+Public search and product pages never show hidden products, vendors who aren't approved or suspended owners. Sold-out products stay visible.
 
 ## Project structure
 
@@ -125,6 +141,7 @@ Chiro is a five-person capstone team covering project coordination, frontend dev
 - The MVP uses manual rider assignment. Automatic dispatch and online payments are planned for later phases.
 - Nearby discovery is based on an approximate 3 km radius. Delivery timing depends on vendor preparation time and the trip from each shop to the buyer.
 - Record any build limitations and their effect on the demo after testing the deployed app.
+- The monthly product performance report for vendors (#6) is not built.
 
 ## Acknowledgements
 
