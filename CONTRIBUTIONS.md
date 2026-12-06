@@ -13,13 +13,15 @@ The application is organised around four main user roles:
 
 2. Team Members and Responsibilities
    Contributor GitHub username Workstream Primary responsibility
-   Steve StevetheRebel Frontend A Shopper-facing frontend and authentication experience
-   Nyanchama Obara Not provided in the source material Frontend B Admin, Vendor and Tasker portals
-   Vincent Odhiambo vinogola Backend A Core backend, authentication, vendor management and product APIs
-   Austine Austine33 Backend B Cart, checkout, orders and delivery APIs
-   Monica Isika isikamonica-lgtm Integration, review, deployment and project presentation support Cross-team integration, pull-request reviews, deployment coordination, presentation preparation and PLP submission form assistance
+   Steve StevetheRebel (Frontend A): Shopper-facing frontend and authentication experience
+   Nyanchama Obara (Frontend B): Admin, Vendor and Tasker portals
+   Vincent Odhiambo vinogola (Backend A): Core backend, authentication, vendor management and product APIs
+   Austine Austine33 (Backend B): Cart, checkout, orders and delivery APIs
+   Monica Isika isikamonica-lgtm: Integration, review, deployment and project presentation support Cross-team integration, pull-request reviews, deployment coordination, presentation preparation and PLP submission form assistance
 
-The four named workstreams above are the project's frontend and backend ownership areas. Monica's documented work is listed separately as cross-team development and integration support; it is not presented as a replacement for either frontend ownership role. 3. Frontend Contributions
+The four named workstreams above are the project's frontend and backend ownership areas. Monica's documented work is listed separately as cross-team development and integration support; it is not presented as a replacement for either frontend ownership role. 
+
+3. Frontend Contributions
 3.1 Steve (StevetheRebel) – Frontend A
 Primary responsibility: Shopper-facing frontend development and authentication experience.
 
@@ -68,7 +70,8 @@ Homepage and navigation
 - Tasker profiles and service listings described as samples/previews must not be presented as verified live provider records.
 - The build log states that the cart work described in its 2026-12-05 entry had not been committed or pushed at that point.
   Attribution note: The build log defines Frontend A as the owner of shopper and authentication pages. The summary above records that workstream and its documented implementation boundaries; individual commit authorship should be verified from Git history where required.
-  3.2 Nyanchama Obara – Frontend B
+
+3.2 Nyanchama Obara (nyanchama) – Frontend B
   Primary responsibility: Admin, Vendor and Tasker portal development and backend integration.
 
 Admin Portal
@@ -156,6 +159,7 @@ Rules and technical decisions
   Outstanding work
 - Monthly product performance report for vendors (Issue #6).
 - PR #37 was recorded as open in Vincent's contribution note; its current status should be checked before submission.
+
   4.2 Austine (Austine33) – Backend B
   Primary responsibility: Cart, checkout, orders and delivery APIs.
 
