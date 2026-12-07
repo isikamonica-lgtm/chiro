@@ -1,6 +1,6 @@
-Chiro Marketplace Application – Team Contributions
+# Chiro Marketplace Application – Team Contributions
 
-1. Project Overview
+## 1. Project Overview
    Chiro is a local-first, multi-vendor marketplace designed to connect customers with nearby shops and support local product discovery, services and delivery.
 
 The application is organised around four main user roles:
@@ -11,7 +11,7 @@ The application is organised around four main user roles:
 - Administrator – manages marketplace operations, users, vendors and orders.
   This document records the contributions described in the team's individual contribution statements and development log. It distinguishes implementation, frontend-to-backend integration, testing, code review and work that remains a preview or handoff.
 
-2. Team Members and Responsibilities
+## 2. Team Members and Responsibilities
    Contributor GitHub username Workstream Primary responsibility
    Steve StevetheRebel (Frontend A): Shopper-facing frontend and authentication experience
    Nyanchama Obara (Frontend B): Admin, Vendor and Tasker portals
@@ -21,8 +21,8 @@ The application is organised around four main user roles:
 
 The four named workstreams above are the project's frontend and backend ownership areas. Monica's documented work is listed separately as cross-team development and integration support; it is not presented as a replacement for either frontend ownership role. 
 
-3. Frontend Contributions
-3.1 Steve (StevetheRebel) – Frontend A
+## 3. Frontend Contributions
+### 3.1 Steve (StevetheRebel) – Frontend A
 Primary responsibility: Shopper-facing frontend development and authentication experience.
 
 The frontend build log records the following shopper-facing areas and implementation work under the Frontend A ownership area:
@@ -71,8 +71,8 @@ Homepage and navigation
 - The build log states that the cart work described in its 2026-12-05 entry had not been committed or pushed at that point.
   Attribution note: The build log defines Frontend A as the owner of shopper and authentication pages. The summary above records that workstream and its documented implementation boundaries; individual commit authorship should be verified from Git history where required.
 
-3.2 Nyanchama Obara (nyanchama) – Frontend B
-  Primary responsibility: Admin, Vendor and Tasker portal development and backend integration.
+### 3.2 Nyanchama Obara (nyanchama) – Frontend B
+Primary responsibility: Admin, Vendor and Tasker portal development and backend integration.
 
 Admin Portal
 
@@ -120,9 +120,9 @@ Admin Portal
 - Complete delivery earnings and payment integration.
 - Connect dashboard statistics to live backend data.
 
-4. Backend Contributions
-   4.1 Vincent Odhiambo (vinogola) – Backend A
-   Primary responsibility: Core backend infrastructure, authentication, vendor management and product APIs.
+## 4. Backend Contributions
+### 4.1 Vincent Odhiambo (vinogola) – Backend A
+Primary responsibility: Core backend infrastructure, authentication, vendor management and product APIs.
 
 Work delivered
 
@@ -160,8 +160,8 @@ Rules and technical decisions
 - Monthly product performance report for vendors (Issue #6).
 - PR #37 was recorded as open in Vincent's contribution note; its current status should be checked before submission.
 
-  4.2 Austine (Austine33) – Backend B
-  Primary responsibility: Cart, checkout, orders and delivery APIs.
+### 4.2 Austine (Austine33) – Backend B
+Primary responsibility: Cart, checkout, orders and delivery APIs.
 
 Database and order models
 
@@ -222,8 +222,8 @@ Database and order models
 - A live process for creating tasker accounts.
 - A more location-aware available-deliveries list.
 
-5. Monica Isika (isikamonica-lgtm) – Integration, Reviews, Deployment and Presentation Support
-   Primary responsibility: Cross-team integration, pull-request reviews, deployment support, project presentation preparation and Power Learn Project (PLP) submission form assistance.
+## 5. Monica Isika (isikamonica-lgtm) – Integration, Reviews, Deployment and Presentation Support
+Primary responsibility: Cross-team integration, pull-request reviews, deployment support, project presentation preparation and Power Learn Project (PLP) submission form assistance.
 
 Monica's contributions are recorded separately from the four primary frontend/backend ownership workstreams. She supported integration across the team's work, reviewed pull requests, assisted with deployment, helped prepare the project presentation and supported completion of the Power Learn Project (PLP) submission form.
 
@@ -260,7 +260,7 @@ Deployment, presentation and PLP submission support
 - git diff --check completed without reported issues.
 
 6. Team Collaboration and Integration
-   The team worked across separate frontend and backend workstreams and integrated functionality through shared API contracts, Git branches and pull requests.
+The team worked across separate frontend and backend workstreams and integrated functionality through shared API contracts, Git branches and pull requests.
 
 Documented collaboration included:
 
@@ -271,8 +271,8 @@ Documented collaboration included:
 - Team members reviewing pull requests and coordinating database, product-category and API requirements.
 - Use of feature branches and the shared main and develop branches during integration.
 
-7. Testing and Validation Summary
-   The source material records different kinds of verification. Monica's additional deployment and PLP submission support is recorded as team-support work; specific deployment steps, deployment ownership and submission-form fields were not provided. The different kinds of verification should not be treated as equivalent:
+## 7. Testing and Validation Summary
+The source material records different kinds of verification. Monica's additional deployment and PLP submission support is recorded as team-support work; specific deployment steps, deployment ownership and submission-form fields were not provided. The different kinds of verification should not be treated as equivalent:
    Area Verification recorded
    Frontend A shopper work Production builds and responsive browser checks across mobile, tablet and desktop widths; feature-specific API/browser checks are described in the build log
    Frontend B portals Frontend production build and signed-out protected-route checks; valid-role end-to-end testing remains outstanding
@@ -280,8 +280,8 @@ Documented collaboration included:
    Backend B Manual curl testing of cart, checkout, stock conflicts, delivery transitions, tasker acceptance and demo data; no automated endpoint tests were written
    Monica's integration support Prisma Client generation, four migrations, TypeScript check and Git whitespace check
 
-8. Technologies and Tools
-   The project contribution records identify the following technologies and tools:
+## 8. Technologies and Tools
+The project contribution records identify the following technologies and tools:
 
 - React
 - TypeScript
@@ -299,7 +299,7 @@ Documented collaboration included:
 - Lucide React
 - Claude Code ( by Backend A)
 
-9. Repository and Evidence
+## 9. Repository and Evidence
    Project repository:
    https://github.com/isikamonica-lgtm/chiro
 
