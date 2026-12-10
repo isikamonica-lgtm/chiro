@@ -1,4 +1,4 @@
-import { apiRequest } from "@/features/auth/session";
+import { ApiError, apiRequest } from "@/features/auth/session";
 import type { SampleProduct } from "./products";
 import { browseCategories } from "@/features/browse/categories";
 
@@ -9,6 +9,7 @@ export type LiveProduct = SampleProduct & {
   categoryName: string;
   distanceKm: number | null;
   nearby: boolean | null;
+  storeImage?: SampleProduct["image"];
 };
 export type LiveCategory = { id: number; name: string };
 const cacheKey = "chiro.public-product-snapshots.v1";
@@ -18,6 +19,13 @@ export const categoryKey = (name: string, id: number) =>
   browseCategories["/products"].find(
     (category) => category.label.toLowerCase() === name.toLowerCase(),
   )?.slug ?? `api-${id}`;
+
+export function liveProductImage(value: unknown) {
+  return typeof value === "string" &&
+    (/^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value))
+    ? { url: value }
+    : undefined;
+}
 
 function adapt(value: unknown): LiveProduct {
   const row = value as {
@@ -36,12 +44,15 @@ function adapt(value: unknown): LiveProduct {
     };
     distanceKm: number | null;
     nearby: boolean | null;
+    media?: { url: string; resourceType: "image" | "video" }[];
   };
   if (
     !row ||
     !Number.isSafeInteger(row.id) ||
     row.id < 1 ||
     typeof row.name !== "string" ||
+    typeof row.unit !== "string" ||
+    !row.unit.trim() ||
     !Number.isFinite(Number(row.price)) ||
     Number(row.price) < 0 ||
     !Number.isSafeInteger(row.stock) ||
@@ -60,11 +71,20 @@ function adapt(value: unknown): LiveProduct {
     throw new Error(
       "The live catalogue response could not be read. Try again.",
     );
-  const image =
-    typeof row.imageUrl === "string" &&
-    (/^https?:\/\//.test(row.imageUrl) || /^\/(?!\/)/.test(row.imageUrl))
-      ? { url: row.imageUrl }
-      : undefined;
+  const image = liveProductImage(row.imageUrl);
+  if (
+    row.media !== undefined &&
+    (!Array.isArray(row.media) || row.media.length > 6)
+  )
+    throw new Error("Product media could not be read.");
+  const media = row.media?.map((item) => {
+    const source = liveProductImage(item?.url);
+    if (!source || !["image", "video"].includes(item.resourceType))
+      throw new Error("Product media could not be read.");
+    return item.resourceType === "video"
+      ? { kind: "video" as const, url: source.url }
+      : { kind: "image" as const, image: source };
+  });
   return {
     id: `live-${row.id}`,
     apiId: row.id,
@@ -83,6 +103,10 @@ function adapt(value: unknown): LiveProduct {
     inStock: row.stock > 0,
     availableQuantity: row.stock,
     image,
+    media,
+    storeImage: liveProductImage(
+      (row.vendor as { imageUrl?: string | null }).imageUrl,
+    ),
     distanceKm: row.distanceKm,
     nearby: row.nearby,
   };
@@ -129,6 +153,39 @@ export function cachedLiveProduct(id: string | undefined) {
   return id ? cache.get(id) : undefined;
 }
 
+// Decode persisted public display data through the same checks as API responses.
+export function decodeCatalogueProducts(value: unknown): LiveProduct[] {
+  if (!Array.isArray(value)) throw new Error("Invalid saved products");
+  return value.map((row) => {
+    if (
+      !row ||
+      row.source !== "live" ||
+      row.id !== `live-${row.apiId}` ||
+      typeof row.vendorId !== "string" ||
+      !/^api-vendor-[1-9]\d*$/.test(row.vendorId)
+    )
+      throw new Error("Invalid saved product");
+    return adapt({
+      id: row.apiId,
+      name: row.name,
+      description: row.description,
+      price: row.price,
+      unit: row.unit,
+      stock: row.availableQuantity,
+      imageUrl: row.image?.url ?? null,
+      category: { id: row.apiCategoryId, name: row.categoryName },
+      vendor: {
+        id: Number(row.vendorId.slice(11)),
+        businessName: row.vendor,
+        location: { name: row.locality },
+        imageUrl: row.storeImage?.url,
+      },
+      distanceKm: row.distanceKm,
+      nearby: row.nearby,
+    });
+  });
+}
+
 async function page(query: URLSearchParams, signal: AbortSignal) {
   const result = await apiRequest<{ items: unknown[]; total: number }>(
     `products?${query}`,
@@ -147,17 +204,17 @@ async function page(query: URLSearchParams, signal: AbortSignal) {
   return { items: result.items.map(adapt), total: result.total };
 }
 export async function loadLiveProducts(
-  locationId: number,
+  locationId: number | undefined,
   scope: "nearby" | "all",
   search: string,
   signal: AbortSignal,
 ) {
   const query = new URLSearchParams({
-    locationId: String(locationId),
     scope,
     limit: "50",
     page: "1",
   });
+  if (locationId !== undefined) query.set("locationId", String(locationId));
   if (search) query.set("search", search);
   const first = await page(query, signal);
   const products = [...first.items];
@@ -178,39 +235,29 @@ export async function loadLiveProduct(
   signal: AbortSignal,
   locationId?: number,
 ) {
-  const remembered = cachedLiveProduct(`live-${id}`);
-  const query = new URLSearchParams({ scope: "all", limit: "50", page: "1" });
-  if (locationId) query.set("locationId", String(locationId));
-  // There is no public GET /products/:id yet. Search public listings and match the exact ID.
-  if (remembered) query.set("search", remembered.name.slice(0, 100));
-  const first = await page(query, signal);
-  let found = first.items.find((product) => product.apiId === id);
-  for (
-    let current = 2;
-    !found && current <= Math.ceil(first.total / 50);
-    current++
-  ) {
-    query.set("page", String(current));
-    found = (await page(query, signal)).items.find(
-      (product) => product.apiId === id,
+  const query = new URLSearchParams();
+  if (locationId !== undefined) query.set("locationId", String(locationId));
+  try {
+    const value = await apiRequest<unknown>(
+      `products/${id}${query.size ? `?${query}` : ""}`,
+      undefined,
+      signal,
     );
-  }
-  if (!found && remembered) {
-    query.delete("search");
-    query.set("page", "1");
-    const all = await page(query, signal);
-    found = all.items.find((product) => product.apiId === id);
-    for (
-      let current = 2;
-      !found && current <= Math.ceil(all.total / 50);
-      current++
-    ) {
-      query.set("page", String(current));
-      found = (await page(query, signal)).items.find(
-        (product) => product.apiId === id,
+    const product = adapt(value);
+    if (product.apiId !== id)
+      throw new Error(
+        "The product response did not match this listing. Please try again.",
       );
-    }
+    rememberLiveProducts([product]);
+    return product;
+  } catch (error) {
+    // A missing browsing location also returns 404; keep that distinct from a missing product.
+    if (
+      error instanceof ApiError &&
+      error.status === 404 &&
+      error.message === "Product not found"
+    )
+      return undefined;
+    throw error;
   }
-  if (found) rememberLiveProducts([found]);
-  return found;
 }

@@ -69,6 +69,7 @@ model MediaAsset {
   height       Int?
   duration     Float?
   createdAt    DateTime @default(now())
+  products     ProductMedia[]
 
   @@index([ownerId, purpose])
 }
@@ -125,6 +126,7 @@ model Vendor {
   userId       Int          @unique
   user         User         @relation(fields: [userId], references: [id])
   businessName String
+  imageUrl     String?
   description  String?
   phone        String
   locationId   Int
@@ -184,6 +186,7 @@ model Product {
   name        String
   description String?
   imageUrl    String?
+  media       ProductMedia[]
   price       Decimal     @db.Decimal(10, 2)
   // What the price buys: "kg", "bundle", "pack".
   unit        String      @default("item")
@@ -200,6 +203,20 @@ model Product {
   @@index([vendorId])
   @@index([categoryId])
   @@index([isVisible])
+}
+
+// Ordered gallery references owned uploads. The first asset is the product cover.
+model ProductMedia {
+  id        Int        @id @default(autoincrement())
+  productId Int
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  assetId   String
+  asset     MediaAsset @relation(fields: [assetId], references: [id])
+  position  Int
+
+  @@unique([productId, assetId])
+  @@unique([productId, position])
+  @@index([assetId])
 }
 
 // ---------- AUSTINE: add new tables below this line ----------

@@ -15,10 +15,17 @@ import { formatProductPrice } from "@/features/shopper/products";
 import { CartOrderSummary } from "./CartOrderSummary";
 import { QuantityStepper } from "./QuantityStepper";
 import { RecentFinds } from "./RecentFinds";
+import { useSession } from "@/features/auth/session";
+import { LiveCartPage } from "./LiveCartPage";
 
 const cartColumns = "md:grid-cols-[minmax(0,1fr)_10.5rem_6.25rem_3rem]";
 
 export default function CartPage() {
+  const session = useSession();
+  return session ? <LiveCartPage key={session.user.id} /> : <PreviewCartPage />;
+}
+
+function PreviewCartPage() {
   const items = useCart();
   const [announcement, setAnnouncement] = useState("");
   const lines = getCartLines(items);
@@ -49,6 +56,16 @@ export default function CartPage() {
       </div>
       <p className="sr-only" role="status">
         {announcement}
+      </p>
+      <p className="rounded-lg bg-secondary p-3 text-sm">
+        This is your demo cart.{" "}
+        <Link
+          className="font-semibold underline"
+          to="/sign-in?returnTo=%2Fcart"
+        >
+          Sign in to view your saved shopping cart.
+        </Link>{" "}
+        Demo items are not transferred to a live account.
       </p>
 
       <div className="grid items-start gap-5">

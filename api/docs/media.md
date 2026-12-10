@@ -1,63 +1,35 @@
-# Cloudinary media setup
+# Cloudinary media uploads
 
-Chiro uploads media through the authenticated Nest API. Cloudinary credentials stay in the backend. The frontend receives a public HTTPS delivery URL and media metadata, not credentials.
+Chiro sends selected files to its authenticated Nest API. Only the API uses Cloudinary credentials. It returns a public HTTPS URL and an owned media ID; the frontend then attaches that ID to a product or store. Uploading alone does not publish a listing.
 
-## Configure the environment
+## Setup
 
-1. In the Cloudinary Console, choose the product environment for Chiro. Find its cloud name and open **Settings > API Keys** for the API key and secret. See the [official credentials guide](https://cloudinary.com/documentation/developer_onboarding_faq_find_credentials).
-2. Add these values to your local `api/.env` and the API hosting environment. Do not put them in `web/.env` or commit `.env`.
+1. Put `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` from **the same Cloudinary product environment** in `api/.env` and in the API host's secret settings. Never put them in `web/.env` or commit them.
+2. In `api/`, run `npm ci`, `npx prisma migrate deploy`, and `npx prisma generate` against the intended database. The gallery/store migration is `20261210150000_add_product_gallery_store_photo` and depends on the earlier media-assets migration. Restart the API.
+3. Sign in and test Profile & security at `/account/profile` or Photos & media at `/vendor/media` in the running app. The latter requires a vendor account and an approved store to attach product galleries.
 
-   ```dotenv
-   CLOUDINARY_CLOUD_NAME=your-cloud-name
-   CLOUDINARY_API_KEY=your-api-key
-   CLOUDINARY_API_SECRET=your-api-secret
-   ```
+The API uses Cloudinary's server-side `upload_stream`. No unsigned upload preset or frontend secret is needed. Missing or rejected credentials return HTTP 503 with a safe message. The corrected local development credentials and all ten migrations were verified on 10 December 2026; each deployed environment still needs its own configuration and migration run.
 
-3. From `api/`, install dependencies and generate the client:
+## Files and ownership
 
-   ```powershell
-   npm ci
-   npx prisma generate
-   ```
+| Purpose | Who can upload | Allowed files | Attachment |
+| --- | --- | --- | --- |
+| `profile` | Any signed-in user | JPG, PNG, WebP; max 5 MB | `PATCH /auth/me` with the returned URL; profile page handles this |
+| `store` | Vendor or admin | JPG, PNG, WebP; max 5 MB | `PATCH /media/store` with `{ "assetId": "..." }` |
+| `product` | Vendor or admin | Images max 5 MB; MP4/WebM max 20 MB and 120 seconds | `PATCH /media/products/:id` with ordered `{ "assetIds": ["..."] }` |
 
-4. Apply migrations to the intended database with `npx prisma migrate deploy`. This includes `20261205090000_add_media_assets` and any pending phone/photo migrations. The live API applies them during its Render build.
-5. Restart the API on port 1510. The Vite frontend sends `/api/media/upload` through its existing proxy to `/media/upload`.
-6. Sign in, open **My account > Profile & security**, choose a photo and press **Save profile**. Confirm it appears in Cloudinary and still appears after refreshing the account.
+`POST /media/upload` accepts one `multipart/form-data` request with fields `purpose` and `file`, plus a bearer token. Let the browser set the multipart boundary. The response has `id`, `publicId`, `url`, `resourceType`, `format`, `bytes`, `width`, `height`, and optional `duration`. The server stores owner, purpose, and metadata in `MediaAsset`. Files are named under `chiro/users/{ownerId}/{purpose}/` with unique IDs. A URL or media ID from another account or purpose cannot be attached.
 
-No upload preset or frontend Cloudinary SDK is required. Server-side uploads use the official Node SDK's authenticated `upload_stream` method. Uploads return HTTP 503 until all credentials are present; other API routes remain usable.
+Product galleries have at most six ordered files. The first **must be a photo** and becomes `Product.imageUrl`, so existing product cards use the same cover. `GET /media/products/:id` reads the owner's gallery. `GET /products/:id` exposes the ordered public `media` array and the vendor's `imageUrl`; the listing stays lightweight. Send an empty `assetIds` array to clear the gallery. `PATCH /media/store` accepts `{ "assetId": null }` to remove its photo. The vendor workspace paginates the owner's existing products and provides cover, removal, upload, and explicit Save controls. Profile saves prepare a small JPEG locally and retry a failed profile save without uploading a duplicate.
 
-## Upload contract
+The shared frontend file picker is `web/src/components/shared/MediaUploadField.tsx`; its upload/validation helper is `web/src/features/shopper/media.ts`. It reports upload progress, keeps successful files if a later upload fails, and saves gallery changes separately. Other future media types may reuse it once their ownership, access, and attachment rules are defined. Service-request evidence, for example, needs private access and should not use this public marketplace path.
 
-`POST /media/upload`, with a valid bearer token and `multipart/form-data`:
+## File lifecycle
 
-| Field | Value |
-| --- | --- |
-| `purpose` | `profile`, `product` or `store` |
-| `file` | One binary image or video file |
-
-Do not set the multipart Content-Type manually; the browser must provide its boundary. Use `uploadMedia(file, purpose)` from `web/src/features/shopper/media.ts`.
-
-| Purpose | Allowed roles | Allowed media |
-| --- | --- | --- |
-| Profile | Any active signed-in user | JPEG, PNG or WebP, at most 5 MB |
-| Product | Vendor or admin | Images up to 5 MB; MP4 or WebM up to 20 MB and 120 seconds |
-| Store | Vendor or admin | JPEG, PNG or WebP, at most 5 MB |
-
-Example response fields: `id`, `publicId`, `url`, `resourceType`, `format`, `bytes`, `width`, `height`, `duration`. Keep the returned media ID and public ID available for attachment and future lifecycle operations. Uploading does not publish a product or approve a vendor.
-
-The API generates a unique ID under `chiro/users/{userId}/{purpose}/`, disallows overwrites and restricts Cloudinary formats. MediaAsset stores its owner and metadata. Only an uploaded profile image belonging to the current user can be assigned as a new profile photo. Existing inline photos may remain unchanged until replaced; new inline photo URLs are not accepted as uploads.
-
-## Frontend behaviour and remaining work
-
-- Profile photos are converted to a small JPEG locally, previewed immediately, uploaded when Save profile is pressed, then attached by saving the returned URL. The image data is not stored in the profile database field.
-- If upload succeeds but profile save fails, retry saving the returned URL without uploading the file again. Upload failures keep the preview available for retry. Development account previews never upload to Cloudinary.
-- Product and store upload helpers are ready for their editors. The current Product table still has a single imageUrl; multiple media attachments and a six-item gallery limit need the agreed product API contract.
-- Existing static brand assets and catalogue fixtures remain local. This integration does not bulk-upload them.
-- These URLs deliver public marketplace media. Private application documents need a separate access-controlled design.
-- A database failure or rejected uploaded video triggers Cloudinary cleanup. If cleanup fails, the API logs a generic warning without credentials. Removing or replacing a successfully saved profile photo detaches it; it does not delete the old cloud asset. A retention/cleanup job and attachment lifecycle remain future work.
+Invalid uploaded media or a database write failure triggers immediate Cloudinary cleanup. Detaching a successfully stored profile/store/product file leaves its `MediaAsset` and Cloudinary original in place. This allows safe editing and retry but requires a later retention/deletion job to avoid indefinite storage growth. Do not delete a file while another record still references it. Existing static catalogue and brand fixtures are not bulk uploaded.
 
 ## Verification
 
-Run `npm run test:media` from `api/`. It builds the API and runs isolated Node tests for upload ownership, permissions, limits, missing configuration, provider failures, cleanup and the authenticated multipart HTTP route. Cloudinary and the database are mocked; HTTP authentication uses a real signed JWT. Tests do not upload to Cloudinary or change a database.
+Run `npm run test:media` from `api/`. Its 12 isolated tests cover multipart authentication, ownership, attachment ordering/limits, the cover rule, store photo changes, provider failure and cleanup. Cloudinary/database responses are mocked in these tests. Frontend build and lint provide the compilation checks.
 
-Frontend verification covers upload-before-profile-save, error/retry handling and removal using intercepted API responses. A real upload still needs configured credentials and the migration applied.
+On 10 December 2026, an isolated development test account exercised the full browser → API → Cloudinary → database flow: profile photo, store photo, two product photos and one WebM video, gallery save/reload, public product display, permission rejection, and a phone-width layout. All five uploads succeeded. Its 14 Cloudinary test files from verification and retries were then removed; the clearly labelled test account, store, and product remain as development fixtures.

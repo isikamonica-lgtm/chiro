@@ -1,10 +1,18 @@
 import { ShoppingCart } from "lucide-react";
 import { Link } from "react-router";
 import { useCart } from "@/features/shopper/cart";
+import { useLiveCart } from "@/features/shopper/live-cart";
+import { useSession } from "@/features/auth/session";
 import { cn } from "@/lib/utils";
 
 export function CartNavigationLink({ className }: { className?: string }) {
-  const quantity = useCart().reduce((total, item) => total + item.quantity, 0);
+  const preview = useCart();
+  const session = useSession();
+  const live = useLiveCart();
+  const quantity = (session ? live.lines : preview).reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
   const label =
     quantity === 0
       ? "Cart"
@@ -13,7 +21,13 @@ export function CartNavigationLink({ className }: { className?: string }) {
   return (
     <Link
       to="/cart"
-      aria-label={label}
+      aria-label={
+        session && live.status === "loading"
+          ? "Cart, loading"
+          : session && live.status === "error"
+            ? "Cart, refresh required"
+            : label
+      }
       className={cn(
         "inline-flex min-h-11 min-w-11 items-center justify-center gap-3 rounded-md px-2 font-semibold hover:bg-accent",
         className,

@@ -18,6 +18,7 @@ function pageName(path: string) {
   if (path === "/products") return "Products";
   if (/^\/vendors\/[^/]+\/?$/.test(path)) return "Store";
   if (path.startsWith("/products/")) return "Product details";
+  if (/^\/checkout\/\d+\/?$/.test(path)) return "Order confirmation";
   if (/^\/services\/[^/]+\/book\/?$/.test(path)) return "Request a quote";
   if (path === "/services") return "Services";
   if (path.startsWith("/services/")) return "Service details";
@@ -98,7 +99,7 @@ function Intro({
       data-testid="site-intro"
       role="status"
       aria-label="Loading Chiro"
-      className={`fixed inset-0 z-[100] grid place-items-center bg-background px-6 transition-opacity duration-300 motion-reduce:transition-none ${fading ? "opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-100 grid place-items-center bg-background px-6 transition-opacity duration-300 motion-reduce:transition-none ${fading ? "opacity-0" : "opacity-100"}`}
     >
       <div className="w-full max-w-md text-center">
         {reduced ? (
@@ -200,7 +201,7 @@ export function AppExperience({ children }: { children: ReactNode }) {
           <div
             role="status"
             aria-live="polite"
-            className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background px-6 text-center"
+            className="fixed inset-0 z-100 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center"
           >
             <LoaderCircle
               aria-hidden="true"

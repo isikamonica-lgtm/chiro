@@ -8,28 +8,33 @@ import {
   PaginationContent,
   PaginationItem,
 } from "@/components/ui/pagination";
-import { ProductPhoto } from "@/components/shared/ProductPhoto";
+import { OrderProductImages } from "@/components/shared/OrderProductImages";
 import {
   sampleProducts,
   type ProductSummary,
 } from "@/features/shopper/products";
-import { apiRequest } from "@/features/auth/session";
+import { fetchCheckouts } from "@/features/shopper/checkout";
+import { useOrderUpdates } from "@/features/shopper/order-updates";
 
 const money = (value: number | string) =>
   "KSh " + Number(value).toLocaleString("en-KE");
-const statusNames = {
+const statusNames: Record<string, string> = {
   PENDING: "Preparing",
   READY: "Ready for pickup",
   PICKED_UP: "On the way",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
 };
-type OrderStatus = keyof typeof statusNames;
+type OrderStatus = string;
 type OrderItem = {
   id: number;
+  productId?: number;
+  image?: ProductSummary["image"];
+  imageUrl?: string | null;
   productName: string;
   unitPrice: string | number;
   quantity: number;
+  unit?: string;
 };
 type VendorOrder = {
   id: number;
@@ -51,7 +56,6 @@ type OrderView = VendorOrder & {
   date: string;
   address: string;
   phone: string;
-  image?: ProductSummary["image"];
 };
 const filters = [
   { value: "active", label: "Ongoing / Delivered" },
@@ -72,53 +76,80 @@ const exampleOrders: OrderView[] = sampleProducts
       {
         id: index,
         productName: product.name,
+        image: product.image,
         unitPrice: product.price,
         quantity: (index % 2) + 1,
       },
     ],
     address: "Sample delivery address, Nakuru",
     phone: "Sample phone",
-    image: product.image,
   }));
 
 export function AccountOrders({ preview }: { preview: boolean }) {
   const [params, setParams] = useSearchParams();
-  const [loaded, setLoaded] = useState<OrderView[]>();
-  const [error, setError] = useState("");
+  const updates = useOrderUpdates();
   const [attempt, setAttempt] = useState(0);
+  const key = JSON.stringify([updates.userId, updates.version, attempt]);
+  const [loaded, setLoaded] = useState<{
+    userId: number;
+    key: string;
+    orders: OrderView[];
+    error?: string;
+  }>();
+  const flatten = (checkouts: readonly Checkout[]): OrderView[] =>
+    checkouts.flatMap((checkout) =>
+      checkout.orders.map((order) => ({
+        ...order,
+        checkoutId: checkout.id,
+        date: checkout.createdAt,
+        address: checkout.deliveryAddress,
+        phone: checkout.deliveryPhone,
+      })),
+    );
   useEffect(() => {
-    if (preview) return;
+    if (preview || !updates.userId) return;
+    const userId = updates.userId;
     const controller = new AbortController();
-    apiRequest<Checkout[]>("checkout", undefined, controller.signal)
+    fetchCheckouts(controller.signal)
       .then((checkouts) => {
         if (!controller.signal.aborted)
-          setLoaded(
-            checkouts.flatMap((checkout) =>
-              checkout.orders.map((order) => ({
-                ...order,
-                checkoutId: checkout.id,
-                date: checkout.createdAt,
-                address: checkout.deliveryAddress,
-                phone: checkout.deliveryPhone,
-              })),
-            ),
-          );
+          setLoaded({ userId, key, orders: flatten(checkouts) });
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
-          setError(
-            error instanceof Error
-              ? error.message
-              : "Your orders could not be loaded.",
-          );
+          setLoaded((current) => ({
+            userId,
+            key,
+            orders: current?.userId === userId ? current.orders : [],
+            error:
+              error instanceof Error
+                ? error.message
+                : "Your orders could not be loaded.",
+          }));
       });
     return () => controller.abort();
-  }, [preview, attempt]);
+  }, [preview, key, updates.userId]);
+  useEffect(() => {
+    if (preview) return;
+    const refresh = () => setAttempt((value) => value + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [preview]);
+  const ownLoaded = loaded?.userId === updates.userId ? loaded : undefined;
+  const error = ownLoaded?.error;
+  const refreshing = !preview && ownLoaded?.key !== key;
+  const byId = new Map<number, OrderView>();
+  for (const order of flatten(updates.confirmed)) byId.set(order.id, order);
+  for (const order of ownLoaded?.orders ?? []) byId.set(order.id, order);
   const filter =
     params.get("status")?.toLowerCase() === "cancelled"
       ? "cancelled"
       : "active";
-  const orders = preview ? exampleOrders : (loaded ?? []);
+  const orders = preview
+    ? exampleOrders
+    : [...byId.values()].sort(
+        (a, b) => b.checkoutId - a.checkoutId || a.id - b.id,
+      );
   function matches(order: OrderView, value: typeof filter) {
     return value === "cancelled"
       ? order.status === "CANCELLED"
@@ -141,26 +172,48 @@ export function AccountOrders({ preview }: { preview: boolean }) {
     }
     setParams(next);
   }
-  if (error)
+  const refreshControl = !preview && (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p
+        role={error ? "alert" : "status"}
+        className={
+          error ? "text-sm text-destructive" : "text-sm text-muted-foreground"
+        }
+      >
+        {error
+          ? `Your saved orders are shown, but the latest updates could not load. ${error}`
+          : refreshing
+            ? "Refreshing orders…"
+            : "Your orders are up to date."}
+      </p>
+      <Button
+        variant="outline"
+        size="touch"
+        disabled={refreshing}
+        onClick={() => setAttempt((value) => value + 1)}
+      >
+        {error ? "Try again" : "Refresh orders"}
+      </Button>
+    </div>
+  );
+  if (!preview && !ownLoaded && !orders.length) return <RoutePending />;
+  if (error && !orders.length)
     return (
-      <div role="alert">
+      <div role="alert" className="space-y-3">
         <p>{error}</p>
         <Button
           variant="outline"
-          className="mt-4"
-          onClick={() => {
-            setError("");
-            setAttempt((value) => value + 1);
-          }}
+          onClick={() => setAttempt((value) => value + 1)}
+          disabled={refreshing}
         >
           Try again
         </Button>
       </div>
     );
-  if (!preview && !loaded) return <RoutePending />;
   if (selected)
     return (
       <div className="space-y-5">
+        {refreshControl}
         <Button variant="ghost" onClick={() => update({ order: null })}>
           <ArrowLeft aria-hidden="true" /> Back to orders
         </Button>
@@ -179,16 +232,20 @@ export function AccountOrders({ preview }: { preview: boolean }) {
             Checkout #{selected.checkoutId} / {selected.vendor.businessName}
           </p>
         </div>
-        <ul className="divide-y rounded-xl border px-5">
+        <ul aria-label="Ordered items" className="divide-y rounded-xl border px-5">
           {selected.items.map((item) => (
-            <li key={item.id} className="py-4">
-              <h4 className="font-semibold">{item.productName}</h4>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {item.quantity} x {money(item.unitPrice)}
-              </p>
-              <p className="mt-2 font-semibold">
-                {money(Number(item.unitPrice) * item.quantity)}
-              </p>
+            <li key={item.id} className="flex items-start gap-3 py-4 sm:gap-4">
+              <OrderProductImages items={[item]} />
+              <div className="min-w-0 flex-1">
+                <h4 className="font-semibold wrap-anywhere">{item.productName}</h4>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {item.quantity} × {item.unit ? `${item.unit} · ` : ""}
+                  {money(item.unitPrice)} each
+                </p>
+                <p className="mt-2 font-semibold">
+                  {money(Number(item.unitPrice) * item.quantity)}
+                </p>
+              </div>
             </li>
           ))}
         </ul>
@@ -208,6 +265,7 @@ export function AccountOrders({ preview }: { preview: boolean }) {
     );
   return (
     <div className="space-y-5">
+      {refreshControl}
       {preview && (
         <p className="text-sm text-muted-foreground">
           Sample orders for reviewing the design.
@@ -261,10 +319,7 @@ export function AccountOrders({ preview }: { preview: boolean }) {
                   aria-label={"View order " + order.id}
                   className="group grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 bg-card px-4 py-3 transition-colors hover:bg-secondary/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:rounded-xl sm:border sm:p-4"
                 >
-                  <ProductPhoto
-                    image={order.image}
-                    className="size-16 rounded-md sm:size-20"
-                  />
+                  <OrderProductImages items={order.items} />
                   <div className="min-w-0 space-y-1">
                     <h3 className="truncate text-sm font-semibold group-hover:underline">
                       {order.items[0]?.productName ?? "Order"}

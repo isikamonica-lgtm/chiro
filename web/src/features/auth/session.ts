@@ -7,6 +7,14 @@ export type AuthUser = {
   role: string;
 };
 type Session = { accessToken: string; user: AuthUser };
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 const key = "chiro.session.v1";
 const subscribers = new Set<() => void>();
 
@@ -62,10 +70,11 @@ export async function apiRequest<T>(
   path: string,
   body?: object,
   signal?: AbortSignal,
-  method?: "PATCH",
+  method?: "PATCH" | "DELETE",
 ): Promise<T> {
   const base = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, "");
   const multipart = body instanceof FormData;
+  const requestSession = session;
   const timeout = multipart ? 125000 : 15000;
   let response: Response;
   try {
@@ -73,7 +82,9 @@ export async function apiRequest<T>(
       method: method ?? (body ? "POST" : "GET"),
       headers: {
         ...(body && !multipart ? { "Content-Type": "application/json" } : {}),
-        ...(session ? { Authorization: "Bearer " + session.accessToken } : {}),
+        ...(requestSession
+          ? { Authorization: "Bearer " + requestSession.accessToken }
+          : {}),
       },
       body: multipart ? body : body ? JSON.stringify(body) : undefined,
       signal: signal
@@ -91,16 +102,17 @@ export async function apiRequest<T>(
       path !== "auth/login" &&
       path !== "auth/register"
     ) {
-      signOut();
-      throw new Error("Please sign in again to continue.");
+      if (session?.accessToken === requestSession?.accessToken) signOut();
+      throw new ApiError("Please sign in again to continue.", response.status);
     }
     const message = data?.message;
-    throw new Error(
+    throw new ApiError(
       typeof message === "string"
         ? message
         : Array.isArray(message)
           ? message.join(" ")
           : "Something went wrong. Please try again.",
+      response.status,
     );
   }
   return data as T;

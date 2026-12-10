@@ -118,6 +118,7 @@ export function VendorPortal() {
   const nav = [
     { to: "/vendor", label: "Overview", end: true },
     { to: "/vendor/products", label: "Products" },
+    { to: "/vendor/media", label: "Photos & media" },
     { to: "/vendor/insights", label: "Insights" },
   ];
 

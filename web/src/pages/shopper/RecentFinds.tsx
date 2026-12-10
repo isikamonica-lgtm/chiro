@@ -3,22 +3,24 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 import { ProductCard } from "@/components/shared/ProductCard";
 import { Button } from "@/components/ui/button";
-import { sampleProducts } from "@/features/shopper/products";
 import { getRecentProducts } from "@/features/shopper/recentProducts";
 import { cn } from "@/lib/utils";
 
 const previewLimit = 4;
 
-export function RecentFinds({ placement = "home" }: { placement?: "home" | "cart" | "page" }) {
+export function RecentFinds({
+  placement = "home",
+}: {
+  placement?: "home" | "cart" | "page";
+}) {
   const fullPage = placement === "page";
   const inCart = placement === "cart";
   const [recentProducts] = useState(() =>
-    getRecentProducts(fullPage ? undefined : previewLimit),
+    getRecentProducts()
+      .filter((product) => product.source === "live")
+      .slice(0, fullPage ? undefined : previewLimit),
   );
-  const showSamples = placement === "home" && !recentProducts.length;
-  const products = showSamples
-    ? sampleProducts.slice(0, previewLimit)
-    : recentProducts;
+  const products = recentProducts;
   const Heading = fullPage ? "h1" : "h2";
 
   if (inCart && !products.length) return null;
@@ -26,12 +28,22 @@ export function RecentFinds({ placement = "home" }: { placement?: "home" | "cart
   return (
     <section
       aria-labelledby="recent-finds-title"
-      className={inCart ? "@container border-t pt-5" : fullPage ? undefined : "mt-8 border-t pt-6 sm:mt-10"}
+      className={
+        inCart
+          ? "@container border-t pt-5"
+          : fullPage
+            ? undefined
+            : "mt-8 border-t pt-6 sm:mt-10"
+      }
     >
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-4">
         <Heading
           id="recent-finds-title"
-          className={inCart ? "font-heading text-xl font-bold sm:text-2xl" : "font-heading text-2xl font-bold sm:text-3xl"}
+          className={
+            inCart
+              ? "font-heading text-xl font-bold sm:text-2xl"
+              : "font-heading text-2xl font-bold sm:text-3xl"
+          }
         >
           {inCart ? "Recently viewed" : "Your Recent Finds"}
         </Heading>
@@ -42,21 +54,21 @@ export function RecentFinds({ placement = "home" }: { placement?: "home" | "cart
           className={inCart ? undefined : "rounded-full"}
         >
           <Link
-            to={fullPage || showSamples ? "/products" : "/recent"}
-            aria-label={inCart ? "See all recently viewed products" : showSamples ? "See all sample products" : undefined}
+            to={fullPage || !products.length ? "/products" : "/recent"}
+            aria-label={inCart ? "See all recently viewed products" : undefined}
           >
             {fullPage ? "Browse products" : "See all"}
             <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </Button>
       </div>
-      {showSamples && (
-        <p className="mb-4 text-sm text-muted-foreground capitalize">
-          products
-        </p>
-      )}
       {products.length ? (
-        <ul className={cn("grid grid-cols-2 gap-3 sm:gap-4", inCart ? "@min-[44rem]:grid-cols-4" : "md:grid-cols-4 md:px-5")}>
+        <ul
+          className={cn(
+            "grid grid-cols-2 gap-3 sm:gap-4",
+            inCart ? "@min-[44rem]:grid-cols-4" : "md:grid-cols-4 md:px-5",
+          )}
+        >
           {products.map((product) => (
             <li key={product.id}>
               <ProductCard product={product} headingLevel={fullPage ? 2 : 3} />
