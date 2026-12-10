@@ -32,6 +32,7 @@ const listingSelect = {
     select: {
       id: true,
       businessName: true,
+      imageUrl: true,
       latitude: true,
       longitude: true,
       location: { select: { id: true, name: true } },
@@ -132,12 +133,31 @@ export class ProductsService {
     const point = await this.browsingPoint(locationId);
     const found = await this.prisma.product.findFirst({
       where: { id, ...publicProductWhere },
-      select: listingSelect,
+      select: {
+        ...listingSelect,
+        media: {
+          orderBy: { position: 'asc' },
+          select: {
+            asset: {
+              select: {
+                url: true,
+                resourceType: true,
+                width: true,
+                height: true,
+                duration: true,
+              },
+            },
+          },
+        },
+      },
     });
     if (!found) {
       throw new NotFoundException('Product not found');
     }
-    return present(withDistance(found, point), point);
+    return {
+      ...present(withDistance(found, point), point),
+      media: found.media.map(({ asset }) => asset),
+    };
   }
 
   // The vendor's own list, hidden products included.

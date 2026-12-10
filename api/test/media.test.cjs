@@ -136,3 +136,69 @@ void test('HTTP endpoint authenticates, validates multipart input and saves prof
     assert.equal(records[0].ownerId, 3);
   } finally { await app.close(); }
 });
+
+function galleryDatabase() {
+  const db = database();
+  db.product = {
+    findFirst: async ({ where }) => where.id === 10 && where.vendor.userId === 3 ? { id: 10, vendor: { status: 'APPROVED' } } : null,
+    update: async ({ data }) => { db.cover = data.imageUrl; return { id: 10, ...data }; },
+  };
+  db.rows = [];
+  db.productMedia = {
+    findMany: async () => db.rows.map((row) => ({ ...row, asset: records.find((asset) => asset.id === row.assetId) })),
+    deleteMany: async () => { db.rows = []; },
+    createMany: async ({ data }) => { db.rows = data; },
+  };
+  db.mediaAsset.findMany = async ({ where }) => records.filter((asset) => where.id.in.includes(asset.id) && asset.ownerId === where.ownerId && asset.purpose === where.purpose);
+  db.$transaction = async (operations) => Promise.all(operations);
+  db.vendor = { findUnique: async () => ({ id: 1 }), update: async ({ data }) => { db.storePhoto = data.imageUrl; return { id: 1, ...data }; } };
+  return db;
+}
+void test('product galleries persist ordered owned product assets and set or remove the cover', async () => {
+  const db = galleryDatabase();
+  const service = new MediaService(db);
+  records.push({ id: 'one', ownerId: 3, purpose: 'product', resourceType: 'image', url: 'https://example.test/one.jpg' }, { id: 'two', ownerId: 3, purpose: 'product', resourceType: 'video', url: 'https://example.test/two.mp4' });
+  const vendor = { id: 3, role: 'VENDOR' };
+  const saved = await service.saveGallery(vendor, 10, ['one', 'two']);
+  assert.deepEqual(saved.map((asset) => asset.id), ['one', 'two']);
+  assert.equal(db.cover, records[0].url);
+  assert.deepEqual(db.rows.map((row) => row.position), [0, 1]);
+  await service.saveGallery(vendor, 10, []);
+  assert.equal(db.cover, null);
+  assert.equal(db.rows.length, 0);
+});
+void test('gallery attachments reject wrong owners, purposes, cover videos, duplicates and excess slots', async () => {
+  const service = new MediaService(galleryDatabase());
+  const vendor = { id: 3, role: 'VENDOR' };
+  records.push({ id: 'other', ownerId: 4, purpose: 'product', resourceType: 'image' }, { id: 'profile', ownerId: 3, purpose: 'profile', resourceType: 'image' }, { id: 'video', ownerId: 3, purpose: 'product', resourceType: 'video' });
+  for (const ids of [['other'], ['profile'], ['video'], ['x', 'x'], Array.from({ length: 7 }, (_, index) => String(index))]) await assert.rejects(service.saveGallery(vendor, 10, ids), status(400));
+  await assert.rejects(service.gallery({ id: 4, role: 'VENDOR' }, 10), status(404));
+  await assert.rejects(service.saveGallery(owner, 10, []), status(403));
+});
+void test('store photos accept only owned store images and support removal', async () => {
+  const db = galleryDatabase();
+  const service = new MediaService(db);
+  const vendor = { id: 3, role: 'VENDOR' };
+  records.push({ id: 'store', ownerId: 3, purpose: 'store', resourceType: 'image', url: 'https://example.test/store.jpg' }, { id: 'product', ownerId: 3, purpose: 'product', resourceType: 'image' });
+  await service.saveStorePhoto(vendor, 'store');
+  assert.equal(db.storePhoto, records[0].url);
+  await assert.rejects(service.saveStorePhoto(vendor, 'product'), status(400));
+  await assert.rejects(service.saveStorePhoto(owner, 'store'), status(403));
+  await service.saveStorePhoto(vendor, null);
+  assert.equal(db.storePhoto, null);
+});
+void test('provider-detected unsupported formats are rejected and cleaned up', async () => {
+  mockCloudinary({ format: 'svg' });
+  await assert.rejects(new MediaService(database()).upload(owner, 'profile', file()), status(400));
+  assert.equal(removed.length, 1);
+  assert.equal(records.length, 0);
+});
+
+void test('provider credential rejections are actionable and do not expose configuration', async () => {
+  cloudinary.uploader.upload_stream = (_options, callback) => new Writable({
+    write(_chunk, _encoding, done) { done(); },
+    final(done) { done(); callback({ http_code: 401, message: 'cloud_name mismatch test-secret' }); },
+  });
+  await assert.rejects(new MediaService(database()).upload(owner, 'profile', file()), (error) => error.getStatus() === 503 && error.message.includes('not configured correctly') && !error.message.includes('test-secret'));
+  assert.equal(records.length, 0);
+});
