@@ -657,7 +657,7 @@ Review fields: id, reviewer, date, stars (1–5), optional size/body/photo. A te
 | /groceries-preview.webp   | 12                 |
 | /home-vendor.webp         | 1                  |
 
-The blender demonstrates six media entries: five images and one video. This is a frontend gallery example, not an API media-list field.
+The blender demonstrates six local fixture entries: five images and one video. Live product details now also receive an ordered `media` array from `GET /products/:id`, backed by up to six owned `ProductMedia` attachments. The local blender files remain examples and were not uploaded.
 
 ```json
 [
@@ -710,7 +710,7 @@ The blender demonstrates six media entries: five images and one video. This is a
 ]
 ```
 
-Image data supports url, optional spritePosition and fit=contain. Video data supports kind, url, optional poster/label and optional captions { url, language, label }. Store portraits additionally support position/zoom. Cloudinary media upload is a separate capability; these local assets do not establish live configuration or multi-media product attachment.
+Fixture image data supports url, optional spritePosition and fit=contain. Fixture video data supports kind, url, optional poster/label and optional captions { url, language, label }. Store portraits additionally support position/zoom. The live API now stores owner/purpose-scoped Cloudinary assets, ordered product gallery attachments, and a vendor store photo. The live product detail adapter maps those media records to the same gallery component; it does not invent fixture labels, posters or captions. The local assets remain previews.
 
 ### Promotion fields
 
@@ -938,7 +938,7 @@ The updated backend response includes unit and imageUrl. The local LiveCartLine 
 }
 ```
 
-This is a schema-based example, not an exported customer order. POST /checkout accepts deliveryAddress/deliveryPhone, uses the buyer cart, takes stock transactionally and creates one vendor order per vendor. GET /checkout and GET /checkout/:id provide buyer history/details. These fields do not implement payment/delivery fees; do not infer paid or free delivery. Order items snapshot name/price/quantity and unit. The confirmed development database reports all nine migrations applied, including add_order_item_unit. No database migration or seed was needed during this adapter update. Existing historical rows retain the migration default item unless otherwise updated.
+This is a schema-based example, not an exported customer order. POST /checkout accepts deliveryAddress/deliveryPhone, uses the buyer cart, takes stock transactionally and creates one vendor order per vendor. GET /checkout and GET /checkout/:id provide buyer history/details. These fields do not implement payment/delivery fees; do not infer paid or free delivery. Order items snapshot name/price/quantity and unit. The confirmed development database reports all ten migrations applied, including add_order_item_unit and the later product gallery/store photo migration. No database migration or seed was needed during the order adapter update. Existing historical rows retain the migration default item unless otherwise updated.
 
 The live frontend now uses this checkout contract. CheckoutRecord validates numeric IDs, ownership, date, shop orders, purchased units and decimal prices/totals. It converts API decimal strings to numbers for display. /checkout reviews the authenticated API cart, and /checkout/:checkoutId reads the persisted confirmation. The request body contains only deliveryAddress and deliveryPhone; product IDs, prices, totals, statuses and user IDs are never submitted as checkout authority.
 

@@ -6,7 +6,7 @@ The release flow starts with vendor approval, continues through nearby discovery
 
 ## Frontend A · Verified build queue
 
-**Current priority, reviewed on 10 December 2026:** live shopper cart and checkout are connected locally to the existing authenticated API. Vin's smallest-selling-unit and stock rules remain in effect. Checkout collects delivery details, reviews the server cart, submits POST /checkout and opens a saved GET /checkout/:id confirmation with links to the per-shop orders. Guest demo items stay separate. The development database has all nine migrations applied. Checkout places orders only: the API does not collect payment or calculate delivery charges. Before treating the flow as release-ready, resolve the observed backend transaction timeout and verify delivery progress with the team.
+**Current priority, reviewed on 10 December 2026:** live shopper cart and checkout are connected locally to the existing authenticated API. Vin's smallest-selling-unit and stock rules remain in effect. Checkout collects delivery details, reviews the server cart, submits POST /checkout and opens a saved GET /checkout/:id confirmation with links to the per-shop orders. Guest demo items stay separate. The development database has all ten migrations applied, including product galleries and store photos. Checkout places orders only: the API does not collect payment or calculate delivery charges. Before treating the flow as release-ready, resolve the observed backend transaction timeout and verify delivery progress with the team.
 
 **Immediate next steps**
 
@@ -68,17 +68,17 @@ Keep the homepage available as the entry point for catalogue checks. Track PR re
 ### 6. My account (`/account`) · UI and profile API built
 
 - **Built** · Shared desktop account sidebar and a full mobile menu that opens each section as a separate screen with a back link. Overview summaries, optional profile photo, contact editing, address book and recently viewed section. My orders reads GET /checkout with compact mobile rows, Ongoing / Delivered and Cancelled groups, five-order pagination and vendor item/delivery details. Development preview uses labelled sample orders. Wishlist is connected across shopper surfaces using browser storage; password changes remain pending.
-- **Next dependency** · Apply the phone, photo and media-assets migrations and configure the API Cloudinary credentials. Verify live profile uploads and order reads against the shared API. Connect address management to user-owned backend records. The current order API returns all checkouts; add server pagination when history grows.
+- **Next dependency** · Configure Cloudinary in each deployed API environment; development profile uploads were verified. Connect address management to user-owned backend records. The current order API returns all checkouts; add server pagination when history grows.
 
 ### 7. Wishlist (`/wishlist`, `/account/wishlist`) · Browser-backed flow built
 
 - **Built** · Shared save/remove hearts on product cards and product details. Account and header counts update with the same state. Wishlist rows reuse product photos and cart buttons; include empty, unavailable and out-of-stock states and eight-item pagination. Keep guest and account lists separate and synchronize open tabs.
 - **Next dependency** · Add authenticated wishlist read/save/remove endpoints and connect real catalogue IDs for cross-device persistence. Current saved IDs live in this browser only.
 
-### 8. Cloudinary media · Integration built, live setup pending
+### 8. Cloudinary media · Live development flow verified
 
-- **Built** · Authenticated multipart uploads with owner/purpose metadata, profile-photo upload on Save, image/video limits, provider-failure handling and cleanup after failed media storage. Shared frontend upload helper is available to product and store editors. Seven backend tests and the browser upload/retry flow passed with provider/database mocks; real JWT authentication is exercised by the HTTP test.
-- **Next dependency** · Set the three Cloudinary values in the backend environment, apply the media-assets migration and verify a real profile upload. Product galleries still need the agreed multiple-media attachment contract. Follow [the media setup guide](../../api/docs/media.md).
+- **Built** · Authenticated owner-scoped Cloudinary uploads and profile saving; a vendor Photos & media workspace at `/vendor/media` for store photos and six-file product galleries. The first gallery item is an image cover. Saved media appears in the live product detail gallery and store introduction. Uploads, save/retry, and public display passed the real development browser → API → Cloudinary → database check; 12 isolated backend tests passed. The test cloud files were cleaned up. All ten development migrations are applied.
+- **Next dependency** · Configure each deployment's API credentials and apply the gallery/store migration there. Add a retention/deletion job for detached originals. Public full store pages and private service-request media require their own contracts. Follow [the media setup guide](../../api/docs/media.md).
 
 ### 9. Find services (`/services`) · Sample catalogue built
 

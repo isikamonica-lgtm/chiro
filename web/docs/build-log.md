@@ -4,6 +4,13 @@ Use this log to record build decisions, errors, fixes, and workarounds that may 
 
 ## Entries
 
+### 2026-12-10 · Save vendor photos and product galleries with Cloudinary
+
+- **Decision** Add an owned ProductMedia relation and nullable Vendor.imageUrl. Existing Product.imageUrl remains the first image cover for product cards. Gallery saves accept at most six ordered uploaded assets and reject a video cover, wrong owner, wrong purpose or unapproved vendor. Store photo saves use an owned store-purpose image. Detaching media retains Cloudinary originals pending a retention job.
+- **UI** Add `/vendor/media` to the vendor workspace for the store photo and selected existing product galleries. Shared upload field supports progress, local previews, cover selection, removal and save retry without duplicate uploads. Live product details show saved image/video thumbnails and the store photo. Profile upload uses the same validated API helper.
+- **Error and resolution** Cloudinary initially rejected a mismatched cloud name/key/secret set. The user corrected local `api/.env`; the provider ping then passed. A browser-generated test WebM was malformed; a valid FFmpeg WebM passed through the real upload flow. Provider configuration errors return a safe 503 without exposing credentials.
+- **Verification** Development Neon migration 10 was applied and Prisma generated. Twelve mocked media tests, backend/frontend builds and frontend lint passed. The real browser flow saved a profile photo, store photo, two product images and one video; refresh, public product view, negative attachment checks and phone layout passed. All 14 test-account Cloudinary uploads from this work and retries were removed after detaching them; the labelled development test account/store/product remain. Production environment setup and media retention are separate deployment tasks. Changes remain uncommitted.
+
 ### 2026-12-10 · Share cached product results across homepage and Shop
 
 - **Problem** The existing public-product snapshots support saved-item labels/photos but do not prevent repeated catalogue requests. Homepage featured products and Shop independently fetch the same public result sets, and Shop also waits for categories before rendering products.
