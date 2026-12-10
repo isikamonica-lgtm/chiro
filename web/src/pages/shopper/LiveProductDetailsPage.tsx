@@ -114,7 +114,17 @@ export default function LiveProductDetailsPage() {
                 </h1>
                 <WishlistButton item={product} />
               </div>
-              <p className="text-sm font-semibold">{product.vendor}</p>
+              <div className="flex items-center gap-3">
+                {product.storeImage && (
+                  <img
+                    src={product.storeImage.url}
+                    alt={`${product.vendor} store`}
+                    loading="lazy"
+                    className="size-12 rounded-lg object-cover"
+                  />
+                )}
+                <p className="text-sm font-semibold">{product.vendor}</p>
+              </div>
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <MapPin aria-hidden="true" className="size-4" />
                 {product.locality}

@@ -29,6 +29,7 @@ const CheckoutConfirmationPage = lazy(
 );
 
 const CartPage = lazy(() => import("@/pages/shopper/CartPage"));
+const VendorMediaPage = lazy(() => import("@/pages/vendor/VendorMediaPage"));
 const ServicesPage = lazy(() => import("@/pages/shopper/ServicesPage"));
 const ErrandsPage = lazy(() => import("@/pages/shopper/ErrandsPage"));
 const SellPage = lazy(() => import("@/pages/shopper/SellPage"));
@@ -108,6 +109,14 @@ function App() {
               element={
                 <PortalGuard allowedRole="VENDOR">
                   <VendorPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/vendor/media"
+              element={
+                <PortalGuard allowedRole="VENDOR">
+                  <VendorMediaPage />
                 </PortalGuard>
               }
             />

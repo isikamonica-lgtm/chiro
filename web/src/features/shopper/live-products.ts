@@ -9,6 +9,7 @@ export type LiveProduct = SampleProduct & {
   categoryName: string;
   distanceKm: number | null;
   nearby: boolean | null;
+  storeImage?: SampleProduct["image"];
 };
 export type LiveCategory = { id: number; name: string };
 const cacheKey = "chiro.public-product-snapshots.v1";
@@ -43,6 +44,7 @@ function adapt(value: unknown): LiveProduct {
     };
     distanceKm: number | null;
     nearby: boolean | null;
+    media?: { url: string; resourceType: "image" | "video" }[];
   };
   if (
     !row ||
@@ -70,6 +72,19 @@ function adapt(value: unknown): LiveProduct {
       "The live catalogue response could not be read. Try again.",
     );
   const image = liveProductImage(row.imageUrl);
+  if (
+    row.media !== undefined &&
+    (!Array.isArray(row.media) || row.media.length > 6)
+  )
+    throw new Error("Product media could not be read.");
+  const media = row.media?.map((item) => {
+    const source = liveProductImage(item?.url);
+    if (!source || !["image", "video"].includes(item.resourceType))
+      throw new Error("Product media could not be read.");
+    return item.resourceType === "video"
+      ? { kind: "video" as const, url: source.url }
+      : { kind: "image" as const, image: source };
+  });
   return {
     id: `live-${row.id}`,
     apiId: row.id,
@@ -88,6 +103,10 @@ function adapt(value: unknown): LiveProduct {
     inStock: row.stock > 0,
     availableQuantity: row.stock,
     image,
+    media,
+    storeImage: liveProductImage(
+      (row.vendor as { imageUrl?: string | null }).imageUrl,
+    ),
     distanceKm: row.distanceKm,
     nearby: row.nearby,
   };
@@ -159,6 +178,7 @@ export function decodeCatalogueProducts(value: unknown): LiveProduct[] {
         id: Number(row.vendorId.slice(11)),
         businessName: row.vendor,
         location: { name: row.locality },
+        imageUrl: row.storeImage?.url,
       },
       distanceKm: row.distanceKm,
       nearby: row.nearby,
