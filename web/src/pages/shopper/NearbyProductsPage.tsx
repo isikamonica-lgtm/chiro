@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/shared/ProductCard";
@@ -7,14 +7,12 @@ import {
   CatalogueLayout,
 } from "@/components/shared/CatalogueLayout";
 import { RoutePending } from "@/components/shared/AppExperience";
-import { apiRequest } from "@/features/auth/session";
 import type { BrowsingArea } from "@/features/shopper/browsing-area";
+import { categoryKey } from "@/features/shopper/live-products";
 import {
-  categoryKey,
-  loadLiveProducts,
-  type LiveCategory,
-  type LiveProduct,
-} from "@/features/shopper/live-products";
+  useCatalogueProducts,
+  useCatalogueCategories,
+} from "@/features/shopper/catalogue-queries";
 import { FilterChoices, PriceRangeFilter } from "./CatalogueFilters";
 import { CataloguePagination } from "./CataloguePagination";
 
@@ -24,61 +22,21 @@ const sortOptions = [
   { value: "price-desc", label: "Price: high to low" },
 ];
 
-export function NearbyProductsPage({ area }: { area: BrowsingArea }) {
+export function NearbyProductsPage({ area }: { area: BrowsingArea | null }) {
   const [params, setParams] = useSearchParams();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [attempt, setAttempt] = useState(0);
-  const mapped = area.latitude !== null && area.longitude !== null;
+  const mapped = !!area && area.latitude !== null && area.longitude !== null;
   const scope = mapped && params.get("scope") !== "all" ? "nearby" : "all";
   const query = params.get("q")?.trim() ?? "";
-  const key = JSON.stringify([area.id, scope, query, attempt]);
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    products: LiveProduct[];
-    categories: LiveCategory[];
-    error: string;
-  }>();
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([
-      loadLiveProducts(area.id, scope, query, controller.signal),
-      apiRequest<LiveCategory[]>("categories", undefined, controller.signal),
-    ])
-      .then(([products, categories]) => {
-        if (
-          !Array.isArray(categories) ||
-          categories.some(
-            (category) =>
-              !Number.isSafeInteger(category.id) ||
-              typeof category.name !== "string",
-          )
-        )
-          throw new Error("Product categories could not be read.");
-        if (!controller.signal.aborted)
-          setLoaded({ key, products, categories, error: "" });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setLoaded({
-            key,
-            products: [],
-            categories: [],
-            error:
-              error instanceof Error
-                ? error.message
-                : "The live catalogue could not load.",
-          });
-      });
-    return () => controller.abort();
-  }, [key, area.id, scope, query]);
-  const ready = loaded?.key === key;
-  const source = ready ? loaded.products : [];
-  const options = ready
-    ? loaded.categories.map((category) => ({
-        value: categoryKey(category.name, category.id),
-        label: category.name,
-      }))
-    : [];
+  const catalogue = useCatalogueProducts(area?.id, scope, query);
+  const categories = useCatalogueCategories();
+  const ready = catalogue.data !== undefined;
+  const source = catalogue.data ?? [];
+  const error = catalogue.error;
+  const options = (categories.data ?? []).map((category) => ({
+    value: categoryKey(category.name, category.id),
+    label: category.name,
+  }));
   const chosen = params.getAll("category");
   const number = (key: string, fallback: number) => {
     const raw = params.get(key);
@@ -193,12 +151,16 @@ export function NearbyProductsPage({ area }: { area: BrowsingArea }) {
           <div className="border-b bg-card">
             <div className="mx-auto max-w-7xl space-y-3 px-4 py-4 sm:px-6">
               <h2 className="font-heading text-lg font-bold">
-                Browsing near {area.path.join(" · ")}
+                {area
+                  ? `Browsing near ${area.path.join(" · ")}`
+                  : "Shop available products"}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {measured
                   ? "Nearby is within about 3 km in a straight line from this neighbourhood centre. Widening includes farther shops, with the closest shown first by default."
-                  : "Distances are unavailable for this area. These results are not distance-filtered. Choose a mapped neighbourhood to use nearby discovery."}
+                  : area
+                    ? "Distances are unavailable for this area. These results are not distance-filtered. Choose a mapped neighbourhood to use nearby discovery."
+                    : "Choose your browsing area in the header to find shops nearby. Until then, these products are not filtered by distance."}
               </p>
               <div
                 role="group"
@@ -232,8 +194,8 @@ export function NearbyProductsPage({ area }: { area: BrowsingArea }) {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Live catalogue. Purchasing is not connected here yet; saved
-                items remain in this browser.
+                Products are sold in the unit shown. Sign in with a buyer
+                account to save your cart. Favorites remain in this browser.
               </p>
             </div>
           </div>
@@ -251,7 +213,7 @@ export function NearbyProductsPage({ area }: { area: BrowsingArea }) {
             : "Expanded search results"
       }
       resultSummary={
-        ready && !loaded.error
+        ready
           ? `${products.length} available ${products.length === 1 ? "product" : "products"}`
           : "Loading live products"
       }
@@ -280,14 +242,14 @@ export function NearbyProductsPage({ area }: { area: BrowsingArea }) {
         )
       }
     >
-      {!ready ? (
+      {!ready && !error ? (
         <RoutePending />
-      ) : loaded.error ? (
+      ) : error && !ready ? (
         <div role="alert" className="space-y-3 rounded-xl border bg-card p-5">
           <h3 className="font-heading text-lg font-bold">
             Live products could not be loaded
           </h3>
-          <p className="text-sm text-muted-foreground">{loaded.error}</p>
+          <p className="text-sm text-muted-foreground">{error}</p>
           <p className="text-xs text-muted-foreground">
             Your area is still selected. Retry or choose another area from the
             header; demo products have not been substituted.
@@ -295,13 +257,41 @@ export function NearbyProductsPage({ area }: { area: BrowsingArea }) {
           <Button
             variant="outline"
             size="touch"
-            onClick={() => setAttempt((value) => value + 1)}
+            onClick={() => void catalogue.refresh()}
           >
             Try again
           </Button>
         </div>
       ) : (
         <>
+          {(catalogue.fetching || error) && (
+            <div role="status" className="mb-3 text-sm text-muted-foreground">
+              {error
+                ? "Showing saved products. Updates could not load."
+                : "Updating products..."}
+              {error && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => void catalogue.refresh()}
+                >
+                  Try again
+                </Button>
+              )}
+            </div>
+          )}
+          {categories.error && (
+            <div role="status" className="mb-3 text-sm text-muted-foreground">
+              Category filters could not refresh.{" "}
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => void categories.refresh()}
+              >
+                Retry categories
+              </Button>
+            </div>
+          )}
           {unavailableFilters && (
             <div className="mb-4 rounded-lg bg-secondary p-3 text-sm">
               Some saved filters are unavailable for live records. Only category

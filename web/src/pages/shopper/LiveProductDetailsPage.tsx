@@ -11,6 +11,8 @@ import {
 } from "@/features/shopper/live-products";
 import { formatProductPrice } from "@/features/shopper/products";
 import { ProductMediaGallery } from "./ProductMediaGallery";
+import { LiveProductPurchaseControls } from "./LiveProductPurchaseControls";
+import { recordProductView } from "@/features/shopper/recentProducts";
 
 export default function LiveProductDetailsPage() {
   const { apiId } = useParams();
@@ -51,6 +53,10 @@ export default function LiveProductDetailsPage() {
     return () => controller.abort();
   }, [key, apiId, area?.id]);
   const ready = loaded?.key === key;
+  const viewedId = ready ? loaded.product?.id : undefined;
+  useEffect(() => {
+    if (viewedId) recordProductView(viewedId);
+  }, [viewedId]);
   useEffect(() => {
     if (ready) heading.current?.focus({ preventScroll: true });
   }, [ready]);
@@ -130,17 +136,13 @@ export default function LiveProductDetailsPage() {
                   neighbourhood centre.
                 </p>
               )}
-              <Button
-                size="touch"
-                disabled
-                className="h-auto min-h-11 max-w-full whitespace-normal"
-              >
-                Live cart connection pending
-              </Button>
+              <LiveProductPurchaseControls
+                key={product.apiId}
+                product={product}
+              />
               <p className="text-sm text-muted-foreground">
-                This is a live listing. Cart and checkout integration are still
-                being completed, so purchasing is unavailable here. Prices and
-                stock were rechecked when this page loaded.
+                Prices are per selling unit. Different bottle sizes are separate
+                products. Stock is checked when you update your cart.
               </p>
             </section>
           </div>
@@ -151,8 +153,8 @@ export default function LiveProductDetailsPage() {
                 "The seller has not added a description yet."}
             </p>
             <p className="text-xs text-muted-foreground">
-              Public owner profiles, reviews and buying-size options have not
-              been supplied for this listing.
+              Public owner profiles and reviews have not been supplied for this
+              listing.
             </p>
           </section>
         </>

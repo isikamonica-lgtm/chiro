@@ -1,137 +1,260 @@
-import { ArrowLeft, ArrowRight, Check, MapPin, Store } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
-import { ProductPhoto } from "@/components/shared/ProductPhoto";
+import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
+import { RoutePending } from "@/components/shared/AppExperience";
 import {
-  getCartLines,
-  getCartQuantityLimit,
-  useCart,
-} from "@/features/shopper/cart";
-import { useSession } from "@/features/auth/session";
+  getSessionUserId,
+  useSession,
+  type AuthUser,
+} from "@/features/auth/session";
 import {
   readDeliveryAddresses,
   saveDeliveryAddresses,
 } from "@/features/shopper/addresses";
+import { cartSignature, useLiveCart } from "@/features/shopper/live-cart";
+import { deliveryText, useCheckoutAttempt } from "@/features/shopper/checkout";
 import { formatProductPrice } from "@/features/shopper/products";
-
-const fieldClass =
-  "mt-1.5 min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const sectionClass = "rounded-xl border bg-card p-4 sm:p-5";
+import {
+  CheckoutDeliveryForm,
+  type DeliveryInput,
+} from "./CheckoutDeliveryForm";
+import { CheckoutItems, type CheckoutGroup } from "./CheckoutItems";
+import { CheckoutRecovery } from "./CheckoutRecovery";
 
 export default function CheckoutPage() {
   const session = useSession();
-  return <CheckoutContent key={session?.user.id ?? "guest"} />;
+  if (!session)
+    return (
+      <section className="space-y-4 rounded-xl border bg-card p-5">
+        <h1 className="font-heading text-3xl font-bold">Sign in to checkout</h1>
+        <p className="text-muted-foreground">
+          Use a buyer account and your saved shopping cart to place an order.
+          Demo cart items are not transferred.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="marketplace" size="touch">
+            <Link to="/sign-in?returnTo=%2Fcheckout">Sign in</Link>
+          </Button>
+          <Button asChild variant="outline" size="touch">
+            <Link to="/sign-up?returnTo=%2Fcheckout">Create account</Link>
+          </Button>
+        </div>
+      </section>
+    );
+  if (session.user.role !== "CONSUMER")
+    return (
+      <section className="space-y-3 rounded-xl border bg-card p-5">
+        <h1 className="font-heading text-2xl font-bold">
+          Buyer account required
+        </h1>
+        <p>Sign in with a buyer account to place a shopping order.</p>
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold underline"
+          to="/products"
+        >
+          Back to Shop
+        </Link>
+      </section>
+    );
+  return <LiveCheckout key={session.user.id} user={session.user} />;
 }
-
-function CheckoutContent() {
-  const items = useCart();
-  const lines = getCartLines(items);
-  const [addresses, setAddresses] = useState(readDeliveryAddresses);
-  const defaultAddress =
-    addresses.find((entry) => entry.isDefault) ?? addresses[0];
-  const [selectedId, setSelectedId] = useState(defaultAddress?.id ?? "");
-  const [address, setAddress] = useState(defaultAddress?.address ?? "");
-  const [phone, setPhone] = useState(defaultAddress?.phone ?? "");
-  const [recipient, setRecipient] = useState(defaultAddress?.recipient ?? "");
-  const [label, setLabel] = useState("");
-  const [instructions, setInstructions] = useState(
-    defaultAddress?.instructions ?? "",
-  );
-  const [saveAddress, setSaveAddress] = useState(false);
-  const [makeDefault, setMakeDefault] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
+function LiveCheckout({ user }: { user: AuthUser }) {
+  const cart = useLiveCart();
+  const attempt = useCheckoutAttempt(user.id);
+  const navigate = useNavigate();
+  const [addresses, setAddresses] = useState(() => readDeliveryAddresses());
+  const [input, setInput] = useState<DeliveryInput>(() => {
+    const first = addresses.find((a) => a.isDefault) ?? addresses[0];
+    return {
+      selectedId: first?.id ?? "",
+      label: first?.label ?? "",
+      recipient: first?.recipient ?? user.name,
+      phone: first?.phone ?? "",
+      address: first?.address ?? "",
+      instructions: first?.instructions ?? "",
+      save: false,
+      makeDefault: false,
+    };
+  });
+  const [review, setReview] = useState<{
+    cart: string;
+    delivery: string;
+  } | null>(null);
   const [error, setError] = useState("");
-  const reviewHeading = useRef<HTMLHeadingElement>(null);
-  const subtotal =
-    lines.reduce((total, line) => total + Math.round(line.total * 100), 0) /
-    100;
-  const count = lines.reduce((total, { item }) => total + item.quantity, 0);
-  const hasStockIssue = lines.some(
-    ({ item, product, size }) =>
-      item.quantity > getCartQuantityLimit(items, product, size),
-  );
-  const stores = new Map<string, typeof lines>();
-  for (const line of lines) {
-    const key = JSON.stringify([line.product.vendor, line.product.locality]);
-    const group = stores.get(key) ?? [];
-    group.push(line);
-    stores.set(key, group);
-  }
-
+  const [submitting, setSubmitting] = useState(false);
+  const posting = useRef(false);
+  const alive = useRef(true);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
   }, []);
-
+  const delivery = {
+    deliveryAddress: deliveryText(input),
+    deliveryPhone: input.phone.trim(),
+  };
+  const signature = cartSignature(cart);
+  const reviewing =
+    !!review &&
+    review.cart === signature &&
+    review.delivery === JSON.stringify(delivery);
   useEffect(() => {
-    if (reviewing) reviewHeading.current?.focus();
+    if (reviewing) heading.current?.focus({ preventScroll: true });
   }, [reviewing]);
-
-  function chooseAddress(id: string) {
-    const entry = addresses.find((item) => item.id === id);
-    setSelectedId(id);
-    setAddress(entry?.address ?? "");
-    setPhone(entry?.phone ?? "");
-    setRecipient(entry?.recipient ?? "");
-    setInstructions(entry?.instructions ?? "");
-    setLabel("");
-    setError("");
+  const groups = new Map<number, CheckoutGroup>();
+  for (const line of cart.lines) {
+    const group = groups.get(line.vendorId) ?? {
+      id: line.vendorId,
+      name: line.vendorName,
+      subtotal: 0,
+      items: [],
+    };
+    group.subtotal = Math.round((group.subtotal + line.lineTotal) * 100) / 100;
+    group.items.push({
+      id: line.id,
+      name: line.name,
+      quantity: line.quantity,
+      unit: line.unit,
+      unitPrice: line.unitPrice,
+      lineTotal: line.lineTotal,
+      image: line.image,
+    });
+    groups.set(line.vendorId, group);
   }
-
   function reviewOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (cart.busy || cart.status !== "ready") return;
     if (
-      !address.trim() ||
-      !recipient.trim() ||
-      (!selectedId && !label.trim())
+      !input.recipient.trim() ||
+      !input.address.trim() ||
+      !/^\+?[0-9 ()-]{7,19}$/.test(input.phone.trim())
     ) {
-      setError("Enter a recipient name, address label and delivery address.");
-      return;
-    }
-    if (hasStockIssue) {
       setError(
-        "Some items exceed the available quantity. Update your cart to continue.",
+        "Enter a recipient, delivery address and reachable phone number.",
       );
       return;
     }
-    if (!selectedId && saveAddress) {
+    if (delivery.deliveryAddress.length > 200) {
+      setError(
+        "Keep the recipient, address and directions within 200 characters in total.",
+      );
+      return;
+    }
+    if (
+      cart.lines.some((line) => line.unavailable || line.quantity > line.stock)
+    ) {
+      setError("Update unavailable quantities in your cart before continuing.");
+      return;
+    }
+    if (!input.selectedId && input.save) {
+      if (!input.label.trim()) {
+        setError("Add a label for the saved address.");
+        return;
+      }
       const entry = {
-        id: Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) =>
-          value.toString(16),
-        ).join("-"),
-        label: label.trim(),
-        recipient: recipient.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        instructions: instructions.trim(),
-        isDefault: makeDefault || addresses.length === 0,
+        id: crypto.randomUUID(),
+        label: input.label.trim(),
+        recipient: input.recipient.trim(),
+        address: input.address.trim(),
+        phone: input.phone.trim(),
+        instructions: input.instructions.trim(),
+        isDefault: input.makeDefault || !addresses.length,
       };
       const next = [
-        ...addresses.map((item) =>
-          entry.isDefault ? { ...item, isDefault: false } : item,
+        ...addresses.map((a) =>
+          entry.isDefault ? { ...a, isDefault: false } : a,
         ),
         entry,
       ];
       if (!saveDeliveryAddresses(next)) {
         setError(
-          "This browser could not save the address. Uncheck Save to my addresses to continue for this order.",
+          "This browser could not save your address. Uncheck Save to my addresses to continue with this order.",
         );
         return;
       }
       setAddresses(next);
-      setSelectedId(entry.id);
+      setInput({ ...input, selectedId: entry.id, save: false });
     }
     setError("");
-    setReviewing(true);
+    setReview({ cart: signature, delivery: JSON.stringify(delivery) });
   }
-
-  if (lines.length === 0) {
+  async function placeOrder() {
+    if (posting.current || !reviewing) return;
+    posting.current = true;
+    setSubmitting(true);
+    setError("");
+    try {
+      const record = await cart.checkout(signature, delivery);
+      if (alive.current && getSessionUserId() === user.id)
+        navigate(`/checkout/${record.id}`, { replace: true });
+    } catch (e) {
+      if (alive.current) {
+        setError(
+          e instanceof Error ? e.message : "The order could not be confirmed.",
+        );
+        setReview(null);
+      }
+    } finally {
+      posting.current = false;
+      if (alive.current) setSubmitting(false);
+    }
+  }
+  if (!submitting && attempt && attempt.status !== "confirmed")
     return (
-      <section className={sectionClass + " space-y-3 text-center"}>
+      <CheckoutRecovery
+        key={attempt.attemptId}
+        userId={user.id}
+        busy={cart.busy}
+        onResume={async () => {
+          setReview(null);
+          setError("");
+          await cart.refresh();
+        }}
+      />
+    );
+  if (!submitting && (cart.status === "idle" || cart.status === "loading"))
+    return <RoutePending />;
+  if (!submitting && cart.status === "error")
+    return (
+      <section className="space-y-3 rounded-xl border bg-card p-5">
+        <h1 className="font-heading text-2xl font-bold">
+          Refresh your cart before checkout
+        </h1>
+        <p role="alert" className="text-sm text-destructive">
+          {error || cart.error}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="touch"
+            onClick={() => void cart.refresh()}
+          >
+            Refresh cart
+          </Button>
+          <Button asChild variant="ghost" size="touch">
+            <Link to="/cart">Edit cart</Link>
+          </Button>
+        </div>
+      </section>
+    );
+  if (!submitting && !cart.lines.length)
+    return (
+      <section className="space-y-3 rounded-xl border bg-card p-5 text-center">
         <h1 className="font-heading text-3xl font-bold">Your cart is empty</h1>
         <p className="text-muted-foreground">
           Add a product before continuing to checkout.
         </p>
+        {attempt?.checkoutId && (
+          <Link
+            className="inline-flex min-h-11 items-center font-semibold underline"
+            to={`/checkout/${attempt.checkoutId}`}
+          >
+            View checkout #{attempt.checkoutId}
+          </Link>
+        )}
         <Button asChild variant="marketplace" size="touch">
           <Link to="/products">
             Browse products <ArrowRight aria-hidden="true" />
@@ -139,23 +262,22 @@ function CheckoutContent() {
         </Button>
       </section>
     );
-  }
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="font-heading text-3xl font-bold sm:text-4xl">
           Checkout
         </h1>
         <Button asChild variant="ghost" size="touch">
           <Link to="/cart">
-            <ArrowLeft aria-hidden="true" /> Edit cart
+            <ArrowLeft aria-hidden="true" />
+            Edit cart
           </Link>
         </Button>
       </div>
       <ol
         aria-label="Checkout progress"
-        className="flex flex-wrap gap-x-6 gap-y-2 text-sm"
+        className="flex flex-wrap gap-6 text-sm"
       >
         <li
           aria-current={!reviewing ? "step" : undefined}
@@ -170,386 +292,111 @@ function CheckoutContent() {
           Review order
         </li>
       </ol>
-      <p className="rounded-lg bg-secondary px-4 py-3 text-sm text-secondary-foreground">
-        Checkout preview using your sample cart. Order placement will be
-        available when sign-in and the live cart are connected.
-      </p>
-
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <div className="min-w-0 space-y-4">
-          {hasStockIssue && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-card p-4 text-sm"
-            >
-              Some items exceed the available quantity.{" "}
-              <Link to="/cart" className="font-semibold underline">
-                Update your cart
-              </Link>{" "}
-              to continue.
-            </div>
+          {review && !reviewing && (
+            <p role="status" className="rounded-lg bg-secondary p-3 text-sm">
+              Your cart or delivery details changed. Review the current details
+              again.
+            </p>
           )}
-
           {!reviewing ? (
-            <form
-              id="checkout-details"
+            <CheckoutDeliveryForm
+              input={input}
+              addresses={addresses}
+              onChange={setInput}
               onSubmit={reviewOrder}
-              className={sectionClass + " space-y-4"}
-            >
-              <h2 className="flex items-center gap-2 font-heading text-xl font-bold">
-                <MapPin aria-hidden="true" className="size-5" /> Delivery
-                details
-              </h2>
-              {addresses.length > 0 && (
-                <fieldset className="space-y-2">
-                  <legend className="mb-2 text-sm font-semibold">
-                    Choose a delivery address
-                  </legend>
-                  {addresses.map((entry) => (
-                    <label
-                      key={entry.id}
-                      className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 has-checked:border-primary has-checked:bg-secondary/30"
-                    >
-                      <input
-                        type="radio"
-                        name="saved-address"
-                        value={entry.id}
-                        checked={selectedId === entry.id}
-                        onChange={() => chooseAddress(entry.id)}
-                        className="mt-1 size-4 accent-primary"
-                      />
-                      <span className="min-w-0 text-sm">
-                        <span className="font-semibold">
-                          {entry.label}
-                          {entry.isDefault && " · Default"}
-                        </span>
-                        <span className="mt-1 block">
-                          {entry.recipient} · {entry.phone}
-                        </span>
-                        <span className="block wrap-anywhere text-muted-foreground">
-                          {entry.address}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="touch"
-                    onClick={() => chooseAddress("")}
-                  >
-                    Add a new address
-                  </Button>
-                </fieldset>
-              )}
-              {selectedId ? (
-                <div className="space-y-2">
-                  <p className="text-sm whitespace-pre-line wrap-anywhere text-muted-foreground">
-                    {instructions}
-                  </p>
-                  {!addresses.find((entry) => entry.id === selectedId)
-                    ?.isDefault && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="touch"
-                      onClick={() => {
-                        const next = addresses.map((entry) => ({
-                          ...entry,
-                          isDefault: entry.id === selectedId,
-                        }));
-                        if (saveDeliveryAddresses(next)) setAddresses(next);
-                        else
-                          setError(
-                            "This browser could not save your default address.",
-                          );
-                      }}
-                    >
-                      Make default
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <label
-                      htmlFor="address-label"
-                      className="text-sm font-semibold"
-                    >
-                      Address label
-                    </label>
-                    <input
-                      id="address-label"
-                      maxLength={40}
-                      required
-                      value={label}
-                      onChange={(event) => setLabel(event.target.value)}
-                      placeholder="Home or Work"
-                      className={fieldClass}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="delivery-recipient"
-                      className="text-sm font-semibold"
-                    >
-                      Recipient name
-                    </label>
-                    <input
-                      id="delivery-recipient"
-                      autoComplete="name"
-                      maxLength={100}
-                      required
-                      value={recipient}
-                      onChange={(event) => setRecipient(event.target.value)}
-                      className={fieldClass}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="delivery-phone"
-                      className="text-sm font-semibold"
-                    >
-                      Phone number
-                    </label>
-                    <input
-                      id="delivery-phone"
-                      type="tel"
-                      autoComplete="tel"
-                      required
-                      maxLength={20}
-                      pattern="[+]?[0-9 ()-]{7,19}"
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      placeholder="e.g. 0712 345 678"
-                      aria-describedby="phone-help"
-                      className={fieldClass}
-                    />
-                    <p
-                      id="phone-help"
-                      className="mt-1 text-xs text-muted-foreground"
-                    >
-                      A number you can be reached on about your delivery.
-                    </p>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="delivery-address"
-                      className="text-sm font-semibold"
-                    >
-                      Delivery address
-                    </label>
-                    <textarea
-                      id="delivery-address"
-                      autoComplete="street-address"
-                      required
-                      maxLength={200}
-                      rows={3}
-                      value={address}
-                      onChange={(event) => setAddress(event.target.value)}
-                      placeholder="Area, street, building or house number"
-                      className={fieldClass}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="delivery-instructions"
-                      className="text-sm font-semibold"
-                    >
-                      Delivery instructions{" "}
-                      <span className="font-normal text-muted-foreground">
-                        (optional)
-                      </span>
-                    </label>
-                    <textarea
-                      id="delivery-instructions"
-                      maxLength={300}
-                      rows={2}
-                      value={instructions}
-                      onChange={(event) => setInstructions(event.target.value)}
-                      placeholder="A nearby landmark or how to find the entrance"
-                      className={fieldClass}
-                    />
-                  </div>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={saveAddress}
-                      onChange={(event) => setSaveAddress(event.target.checked)}
-                      className="size-4 accent-primary"
-                    />
-                    Save to my addresses
-                  </label>
-                  {saveAddress && (
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={makeDefault || addresses.length === 0}
-                        disabled={addresses.length === 0}
-                        onChange={(event) =>
-                          setMakeDefault(event.target.checked)
-                        }
-                        className="size-4 accent-primary"
-                      />
-                      Make default
-                    </label>
-                  )}
-                </>
-              )}
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-            </form>
+              disabled={submitting || cart.busy}
+            />
           ) : (
-            <section className={sectionClass + " space-y-3"}>
+            <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2
-                  ref={reviewHeading}
+                  ref={heading}
                   tabIndex={-1}
-                  className="scroll-mt-24 font-heading text-xl font-bold focus-visible:outline-ring"
+                  className="font-heading text-xl font-bold"
                 >
                   Review delivery details
                 </h2>
                 <Button
-                  type="button"
                   variant="ghost"
                   size="touch"
-                  onClick={() => setReviewing(false)}
+                  disabled={submitting}
+                  onClick={() => setReview(null)}
                 >
                   Edit details
                 </Button>
               </div>
-              <dl className="space-y-3 text-sm">
-                <div>
-                  <dt className="font-semibold">Recipient</dt>
-                  <dd>{recipient}</dd>
-                </div>
-                <div>
-                  <dt className="font-semibold">Phone number</dt>
-                  <dd className="mt-1 text-muted-foreground">{phone}</dd>
-                </div>
-                <div>
-                  <dt className="font-semibold">Delivery address</dt>
-                  <dd className="mt-1 whitespace-pre-line wrap-anywhere text-muted-foreground">
-                    {address.trim()}
-                  </dd>
-                </div>
-                {instructions.trim() && (
-                  <div>
-                    <dt className="font-semibold">Delivery instructions</dt>
-                    <dd className="mt-1 whitespace-pre-line wrap-anywhere text-muted-foreground">
-                      {instructions.trim()}
-                    </dd>
-                  </div>
-                )}
-              </dl>
+              <p className="whitespace-pre-line text-sm wrap-anywhere">
+                {delivery.deliveryAddress}
+              </p>
+              <p className="text-sm">{delivery.deliveryPhone}</p>
             </section>
           )}
-
-          <section className={sectionClass + " space-y-3"}>
-            <h2 className="font-heading text-xl font-bold">Your items</h2>
-            <p className="text-sm text-muted-foreground">
-              Each shop prepares its items separately. Preparation and travel
-              time can lead to different delivery times.
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
             </p>
-            {[...stores.entries()].map(([key, group]) => (
-              <section key={key} className="border-t pt-3">
-                <h3 className="flex items-center gap-2 font-semibold">
-                  <Store aria-hidden="true" className="size-4 shrink-0" />
-                  {group[0].product.vendor}
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {group[0].product.locality}
-                </p>
-                <ul className="mt-2 divide-y">
-                  {group.map(({ item, product, size, price, total }) => (
-                    <li
-                      key={JSON.stringify([item.productId, item.sizeId])}
-                      className="flex items-start gap-3 py-3"
-                    >
-                      <ProductPhoto
-                        image={product.image}
-                        className="size-12 shrink-0 rounded-md"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold wrap-anywhere">
-                          {product.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.quantity} × {size?.label ?? product.unit} ·{" "}
-                          {formatProductPrice(price)} each
-                        </p>
-                      </div>
-                      <strong className="text-right text-sm tabular-nums">
-                        {formatProductPrice(total)}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </section>
+          )}
+          <CheckoutItems groups={[...groups.values()]} />
         </div>
-
         <aside
           aria-labelledby="checkout-summary"
-          className={sectionClass + " lg:sticky lg:top-24"}
+          className="space-y-4 rounded-xl border bg-card p-4 sm:p-5 lg:sticky lg:top-24"
         >
           <h2 id="checkout-summary" className="font-heading text-xl font-bold">
             Order summary
           </h2>
-          <dl className="mt-4 space-y-3 text-sm">
+          <dl className="space-y-3 text-sm">
             <div className="flex justify-between gap-3">
               <dt>Items</dt>
-              <dd>{count}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>Products subtotal</dt>
-              <dd className="font-semibold tabular-nums">
-                {formatProductPrice(subtotal)}
+              <dd>
+                {cart.lines.reduce((sum, line) => sum + line.quantity, 0)}
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt>Delivery fee</dt>
-              <dd className="text-muted-foreground">To be confirmed</dd>
+              <dt>Items subtotal</dt>
+              <dd className="font-semibold tabular-nums">
+                {formatProductPrice(cart.total)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt>Delivery charges</dt>
+              <dd>Not included</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt>Online payment</dt>
+              <dd>Not collected</dd>
             </div>
           </dl>
-          <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">
-            Delivery charges and payment options will be confirmed before you
-            place an order.
+          <p className="border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+            This checkout places an order for the items shown. It does not
+            collect payment or arrange delivery charges. Confirm those
+            arrangements with the shop.
           </p>
           {reviewing ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="touch"
-                disabled
-                aria-describedby="place-order-status"
-                className="mt-4 w-full"
-              >
-                Place order <Check aria-hidden="true" />
-              </Button>
-              <p
-                id="place-order-status"
-                className="mt-2 text-xs text-muted-foreground"
-              >
-                Order placement is unavailable in this preview. Your cart is
-                saved.
-              </p>
-            </>
+            <Button
+              variant="marketplace"
+              size="touch"
+              disabled={submitting || cart.busy}
+              aria-busy={submitting}
+              className="w-full"
+              onClick={() => void placeOrder()}
+            >
+              {submitting ? "Placing order…" : "Place order"}
+              <Check aria-hidden="true" />
+            </Button>
           ) : (
             <Button
               type="submit"
               form="checkout-details"
               variant="marketplace"
               size="touch"
-              disabled={hasStockIssue}
-              className="mt-4 w-full"
+              disabled={submitting || cart.busy}
+              className="w-full"
             >
-              Review order <ArrowRight aria-hidden="true" />
+              Review order
+              <ArrowRight aria-hidden="true" />
             </Button>
           )}
         </aside>

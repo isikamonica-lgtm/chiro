@@ -8,6 +8,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { useSession } from "@/features/auth/session";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { browseCategories, cataloguePath } from "@/features/browse/categories";
 import {
@@ -74,6 +75,7 @@ function ProductDetails({
   catalogueBase?: string;
   initialSizeId?: string;
 }) {
+  const session = useSession();
   const [sizeId, setSizeId] = useState(initialSizeId);
   const [cartError, setCartError] = useState<string>();
   const [activeTab, setActiveTab] = useState("description");
@@ -263,12 +265,16 @@ function ProductDetails({
                 type="button"
                 variant="marketplace"
                 size="touch"
-                disabled={cartLimit === 0}
+                disabled={!!session || cartLimit === 0}
                 onClick={addToCart}
                 className="mt-4 h-12 w-full gap-2"
               >
                 <ShoppingBag aria-hidden="true" className="size-5" />
-                {cartLimit > 0 ? "Add to cart" : "Unavailable"}
+                {session
+                  ? "Demo product"
+                  : cartLimit > 0
+                    ? "Add to cart"
+                    : "Unavailable"}
               </Button>
               {isAvailable && cartLimit === 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -276,6 +282,14 @@ function ProductDetails({
                 </p>
               )}
             </>
+          )}
+          {session && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              This product is a demo listing.{" "}
+              <Link to="/products" className="font-semibold underline">
+                Choose a live product from Shop.
+              </Link>
+            </p>
           )}
           <p
             role="alert"

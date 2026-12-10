@@ -8,9 +8,11 @@ import { cn } from "@/lib/utils";
 export function CartOrderSummary({
   quantity,
   subtotal,
+  checkoutEnabled = true,
 }: {
   quantity: number;
   subtotal: number;
+  checkoutEnabled?: boolean;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -39,7 +41,9 @@ export function CartOrderSummary({
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-muted-foreground">Delivery</dt>
-            <dd className="text-right">Shown at checkout</dd>
+            <dd className="text-right">
+              {checkoutEnabled ? "Shown at checkout" : "Not included"}
+            </dd>
           </div>
         </dl>
         <dl
@@ -53,23 +57,37 @@ export function CartOrderSummary({
             {formatProductPrice(subtotal)}
           </dd>
         </dl>
-        <Button
-          asChild
-          variant="marketplace"
-          size="touch"
-          className="px-3 lg:mt-4 lg:w-full"
-          aria-describedby="cart-checkout-status"
-        >
-          <Link to="/checkout">
+        {checkoutEnabled ? (
+          <Button
+            asChild
+            variant="marketplace"
+            size="touch"
+            className="px-3 lg:mt-4 lg:w-full"
+            aria-describedby="cart-checkout-status"
+          >
+            <Link to="/checkout">
+              Proceed to checkout <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            variant="marketplace"
+            size="touch"
+            disabled
+            className="px-3 lg:mt-4 lg:w-full"
+            aria-describedby="cart-checkout-status"
+          >
             Proceed to checkout <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
+          </Button>
+        )}
         <div className="col-span-full flex min-w-0 items-center justify-between gap-2 lg:mt-2">
           <p
             id="cart-checkout-status"
             className="text-xs text-muted-foreground"
           >
-            Delivery details are next.
+            {checkoutEnabled
+              ? "Delivery details are next."
+              : "Checkout is not available yet. Your cart is saved."}
           </p>
           <Button
             type="button"

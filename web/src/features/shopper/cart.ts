@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { getSessionUserId, useSession } from "@/features/auth/session";
 import { findProduct, type SampleProduct } from "./products";
 import {
   calculateSubtotal,
@@ -107,11 +108,13 @@ if (typeof window !== "undefined") {
 }
 
 export function useCart() {
-  return useSyncExternalStore(
+  const session = useSession();
+  const items = useSyncExternalStore(
     subscribe,
     () => cart,
     () => emptyCart,
   );
+  return session ? emptyCart : items;
 }
 
 export function getCartQuantityLimit(
@@ -154,6 +157,14 @@ export function getCartQuantityLimit(
 }
 
 export function addCartItem(item: CartItem) {
+  if (getSessionUserId() !== undefined) {
+    window.dispatchEvent(
+      new CustomEvent("chiro:cart-notification", {
+        detail: "This is a demo product. Choose a live listing from Shop.",
+      }),
+    );
+    return { added: false as const, remaining: 0 };
+  }
   const selection = getCartItemSelection(item);
   const key = cartItemKey(item);
   const existing =
@@ -192,6 +203,7 @@ export function addCartItem(item: CartItem) {
 }
 
 export function updateCartItem(item: CartItem, quantity: number) {
+  if (getSessionUserId() !== undefined) return;
   const selection = getCartItemSelection(item);
   if (
     !selection ||
@@ -218,6 +230,7 @@ export function updateCartItem(item: CartItem, quantity: number) {
 }
 
 export function removeCartItem(item: CartItem) {
+  if (getSessionUserId() !== undefined) return;
   const key = cartItemKey(item);
   if (!cart.some((entry) => cartItemKey(entry) === key)) return;
   save(cart.filter((entry) => cartItemKey(entry) !== key));

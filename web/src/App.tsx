@@ -24,6 +24,9 @@ const WishlistPage = lazy(() => import("@/pages/shopper/WishlistPage"));
 const AuthPage = lazy(() => import("@/pages/auth/AuthPage"));
 
 const CheckoutPage = lazy(() => import("@/pages/shopper/CheckoutPage"));
+const CheckoutConfirmationPage = lazy(
+  () => import("@/pages/shopper/CheckoutConfirmationPage"),
+);
 
 const CartPage = lazy(() => import("@/pages/shopper/CartPage"));
 const ServicesPage = lazy(() => import("@/pages/shopper/ServicesPage"));
@@ -45,7 +48,6 @@ const ServiceDetailsPage = lazy(
 
 const pendingRoutes = [{ path: "/help", title: "Help & support" }];
 
-
 function PortalGuard({
   allowedRole,
   children,
@@ -58,13 +60,7 @@ function PortalGuard({
 
   // No active session: send the user to sign in.
   if (!session) {
-    return (
-      <Navigate
-        to="/sign-in"
-        replace
-        state={{ from: location }}
-      />
-    );
+    return <Navigate to="/sign-in" replace state={{ from: location }} />;
   }
 
   // Signed in, but does not have permission for this portal.
@@ -75,7 +71,6 @@ function PortalGuard({
   return <>{children}</>;
 }
 
-
 function App() {
   return (
     <>
@@ -83,89 +78,88 @@ function App() {
       <AppExperience>
         <Suspense fallback={<RoutePending />}>
           <Routes>
-            
-<Route
-  path="/admin"
-  element={
-    <PortalGuard allowedRole="ADMIN">
-      <AdminPortal />
-    </PortalGuard>
-  }
-/>
+            <Route
+              path="/admin"
+              element={
+                <PortalGuard allowedRole="ADMIN">
+                  <AdminPortal />
+                </PortalGuard>
+              }
+            />
 
-<Route
-  path="/vendor"
-  element={
-    <PortalGuard allowedRole="VENDOR">
-      <VendorPortal />
-    </PortalGuard>
-  }
-/>
-<Route
-  path="/vendor/products"
-  element={
-    <PortalGuard allowedRole="VENDOR">
-      <VendorPortal />
-    </PortalGuard>
-  }
-/>
-<Route
-  path="/vendor/insights"
-  element={
-    <PortalGuard allowedRole="VENDOR">
-      <VendorPortal />
-    </PortalGuard>
-  }
-/>
+            <Route
+              path="/vendor"
+              element={
+                <PortalGuard allowedRole="VENDOR">
+                  <VendorPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/vendor/products"
+              element={
+                <PortalGuard allowedRole="VENDOR">
+                  <VendorPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/vendor/insights"
+              element={
+                <PortalGuard allowedRole="VENDOR">
+                  <VendorPortal />
+                </PortalGuard>
+              }
+            />
 
-<Route
-  path="/tasker"
-  element={
-    <PortalGuard allowedRole="RIDER">
-      <TaskerPortal />
-    </PortalGuard>
-  }
-/>
-<Route
-  path="/tasker/tasks"
-  element={
-    <PortalGuard allowedRole="RIDER">
-      <TaskerPortal />
-    </PortalGuard>
-  }
-/>
-<Route
-  path="/tasker/history"
-  element={
-    <PortalGuard allowedRole="RIDER">
-      <TaskerPortal />
-    </PortalGuard>
-  }
-/>
-<Route
-  path="/rider"
-  element={
-    <PortalGuard allowedRole="RIDER">
-      <TaskerPortal />
-    </PortalGuard>
-  }
-/>
-<Route
-  path="/rider/tasks"
-  element={
-    <PortalGuard allowedRole="RIDER">
-      <TaskerPortal />
-    </PortalGuard>
-  }
-/>
-<Route
-  path="/rider/history"
-  element={
-    <PortalGuard allowedRole="RIDER">
-      <TaskerPortal />
-    </PortalGuard>
-  }
-/>
+            <Route
+              path="/tasker"
+              element={
+                <PortalGuard allowedRole="RIDER">
+                  <TaskerPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/tasker/tasks"
+              element={
+                <PortalGuard allowedRole="RIDER">
+                  <TaskerPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/tasker/history"
+              element={
+                <PortalGuard allowedRole="RIDER">
+                  <TaskerPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/rider"
+              element={
+                <PortalGuard allowedRole="RIDER">
+                  <TaskerPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/rider/tasks"
+              element={
+                <PortalGuard allowedRole="RIDER">
+                  <TaskerPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/rider/history"
+              element={
+                <PortalGuard allowedRole="RIDER">
+                  <TaskerPortal />
+                </PortalGuard>
+              }
+            />
 
             <Route path="/" element={<HomePage />} />
             <Route
@@ -211,6 +205,10 @@ function App() {
               <Route path="/wishlist" element={<WishlistPage standalone />} />
               <Route path="/account/*" element={<AccountPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
+              <Route
+                path="/checkout/:checkoutId"
+                element={<CheckoutConfirmationPage />}
+              />
 
               <Route path="/cart" element={<CartPage />} />
               {pendingRoutes.map(({ path, title }) => (

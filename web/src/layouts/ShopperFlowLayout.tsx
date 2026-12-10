@@ -11,7 +11,7 @@ type ShopperFlowLayoutProps = {
 
 export function ShopperFlowLayout({ section }: ShopperFlowLayoutProps) {
   const isCart = useMatch("/cart") !== null;
-  const isCheckout = useMatch("/checkout") !== null;
+  const isCheckout = useMatch("/checkout/*") !== null;
   const isAccount = useMatch("/account/*") !== null;
   const isWishlist = useMatch("/wishlist") !== null;
 
