@@ -1,10 +1,10 @@
-// The starting data every copy of Chiro needs: places, categories and one admin.
-// Safe to run again: it only adds what is missing.
+// Development starter places and categories, plus an optional first admin.
+// For a clean production database, use bootstrap:admin instead.
 //   npm run seed
 import 'dotenv/config';
-import * as bcrypt from 'bcrypt';
-import { LocationLevel, Role } from './generated/prisma/enums';
+import { LocationLevel } from './generated/prisma/enums';
 import { PrismaService } from './prisma/prisma.service';
+import { createInitialAdmin } from './seed-admin';
 
 // [name, latitude, longitude]. The points are approximate neighbourhood centres.
 type Spot = [string, number, number];
@@ -58,34 +58,6 @@ async function findOrCreate(
   );
 }
 
-async function seedAdmin(prisma: PrismaService, locationId: number) {
-  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD;
-  if (!email || !password) {
-    console.log('No admin: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD.');
-    return;
-  }
-  if (password.length < 8) {
-    throw new Error('SEED_ADMIN_PASSWORD needs at least 8 characters');
-  }
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    // Never turn someone's account into an admin, or reset a password.
-    console.log(`${email} already exists (${existing.role}). Left unchanged.`);
-    return;
-  }
-  await prisma.user.create({
-    data: {
-      name: 'Chiro Admin',
-      email,
-      password: await bcrypt.hash(password, 10),
-      role: Role.ADMIN,
-      locationId,
-    },
-  });
-  console.log(`Admin created: ${email}`);
-}
-
 async function main() {
   const prisma = new PrismaService();
   try {
@@ -107,7 +79,7 @@ async function main() {
       data: CATEGORIES.map((name) => ({ name })),
       skipDuplicates: true,
     });
-    await seedAdmin(prisma, firstCountyId!);
+    await createInitialAdmin(prisma, false, firstCountyId);
     console.log(
       `Seeded: ${await prisma.location.count()} locations, ${await prisma.category.count()} categories.`,
     );

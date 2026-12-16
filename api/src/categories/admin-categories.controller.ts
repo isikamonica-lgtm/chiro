@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   Param,
   ParseIntPipe,
@@ -21,6 +22,11 @@ import { CategoryDto } from './category.dto';
 @Roles(Role.ADMIN)
 export class AdminCategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
+
+  @Get()
+  list() {
+    return this.categoriesService.adminList();
+  }
 
   @Post()
   create(@Body() dto: CategoryDto) {

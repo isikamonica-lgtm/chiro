@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 import { AppExperience, RoutePending } from "@/components/shared/AppExperience";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
-import { useSession } from "@/features/auth/session";
+import { useSession, useSessionProfileSync } from "@/features/auth/session";
 import { BrowseLayout } from "@/layouts/BrowseLayout";
 import { ShopperFlowLayout } from "@/layouts/ShopperFlowLayout";
 import { HomePage } from "@/pages/shopper/HomePage";
@@ -29,7 +29,17 @@ const CheckoutConfirmationPage = lazy(
 );
 
 const CartPage = lazy(() => import("@/pages/shopper/CartPage"));
+const AdminVendorsPage = lazy(() => import("@/pages/admin/AdminVendorsPage"));
+const AdminOrdersPage = lazy(() => import("@/pages/admin/AdminOrdersPage"));
+const AdminUsersPage = lazy(() => import("@/pages/admin/AdminUsersPage"));
+const AdminLocationsPage = lazy(
+  () => import("@/pages/admin/AdminLocationsPage"),
+);
+const AdminCategoriesPage = lazy(
+  () => import("@/pages/admin/AdminCategoriesPage"),
+);
 const VendorMediaPage = lazy(() => import("@/pages/vendor/VendorMediaPage"));
+const VendorProductsPage = lazy(() => import("@/pages/vendor/VendorProductsPage"));
 const ServicesPage = lazy(() => import("@/pages/shopper/ServicesPage"));
 const ErrandsPage = lazy(() => import("@/pages/shopper/ErrandsPage"));
 const SellPage = lazy(() => import("@/pages/shopper/SellPage"));
@@ -73,6 +83,7 @@ function PortalGuard({
 }
 
 function App() {
+  useSessionProfileSync();
   return (
     <>
       <CartToast />
@@ -84,6 +95,36 @@ function App() {
               element={
                 <PortalGuard allowedRole="ADMIN">
                   <AdminPortal />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/admin/vendors"
+              element={
+                <PortalGuard allowedRole="ADMIN">
+                  <AdminVendorsPage />
+                </PortalGuard>
+              }
+            />
+            <Route path="/admin/users" element={
+              <PortalGuard allowedRole="ADMIN"><AdminUsersPage /></PortalGuard>
+            } />
+            <Route path="/admin/orders" element={
+              <PortalGuard allowedRole="ADMIN"><AdminOrdersPage /></PortalGuard>
+            } />
+            <Route
+              path="/admin/locations"
+              element={
+                <PortalGuard allowedRole="ADMIN">
+                  <AdminLocationsPage />
+                </PortalGuard>
+              }
+            />
+            <Route
+              path="/admin/categories"
+              element={
+                <PortalGuard allowedRole="ADMIN">
+                  <AdminCategoriesPage />
                 </PortalGuard>
               }
             />
@@ -100,7 +141,7 @@ function App() {
               path="/vendor/products"
               element={
                 <PortalGuard allowedRole="VENDOR">
-                  <VendorPortal />
+                  <VendorProductsPage />
                 </PortalGuard>
               }
             />

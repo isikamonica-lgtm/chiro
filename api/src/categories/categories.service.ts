@@ -14,6 +14,13 @@ export class CategoriesService {
     return this.prisma.category.findMany({ orderBy: { name: 'asc' } });
   }
 
+  adminList() {
+    return this.prisma.category.findMany({
+      orderBy: { name: 'asc' },
+      include: { _count: { select: { products: true } } },
+    });
+  }
+
   async create(name: string) {
     try {
       return await this.prisma.category.create({ data: { name } });
@@ -40,6 +47,8 @@ export class CategoriesService {
     try {
       await this.prisma.category.delete({ where: { id } });
     } catch (error) {
+      if (isPrismaError(error, 'P2003'))
+        throw new ConflictException('This category still has products');
       throw this.explain(error);
     }
   }

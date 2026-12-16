@@ -1,104 +1,106 @@
+import { useEffect, useState } from "react";
+import { ArrowRight, ClipboardCheck, Store } from "lucide-react";
+import { Link } from "react-router";
 import { PortalShell } from "@/components/portals/PortalShell";
-import { CheckCircle2, ClipboardList, Store, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { apiRequest, useSession } from "@/features/auth/session";
+import { adminNavigation } from "./admin-navigation";
 
 export function AdminPortal() {
+  const session = useSession();
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    count?: number;
+    error?: string;
+  }>();
+  const key = String(session?.user.id) + ":" + attempt;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest<{ total: number }>(
+      "admin/vendors?status=PENDING&page=1&limit=1",
+      undefined,
+      controller.signal,
+    )
+      .then((response) => {
+        if (!Number.isSafeInteger(response.total) || response.total < 0)
+          throw new Error("Vendor applications could not be read.");
+        if (!controller.signal.aborted)
+          setLoaded({ key, count: response.total });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted)
+          setLoaded({
+            key,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Vendor applications could not be read.",
+          });
+      });
+    return () => controller.abort();
+  }, [key]);
+
   return (
     <PortalShell
       section="Admin"
       title="Admin overview"
-      subtitle="A quick view of marketplace activity and operations."
-      nav={[{ to: "/admin", label: "Overview", end: true }]}
+      subtitle="Start with the work that needs a marketplace decision."
+      nav={adminNavigation}
     >
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric
-          icon={<Users className="size-4" />}
-          label="Registered users"
-          value="1,284"
-        />
-        <Metric
-          icon={<Store className="size-4" />}
-          label="Active vendors"
-          value="48"
-        />
-        <Metric
-          icon={<ClipboardList className="size-4" />}
-          label="Orders today"
-          value="86"
-        />
-        <Metric
-          icon={<CheckCircle2 className="size-4" />}
-          label="Deliveries completed"
-          value="64"
-        />
-      </div>
-      <section className="mt-8 rounded-xl border border-[#e5eae3] bg-white">
-        <div className="border-b border-[#edf0eb] p-4">
-          <h2 className="text-sm font-bold">Vendor applications</h2>
-          <p className="mt-1 text-xs text-[#829087]">
-            Sample review queue for the admin workflow.
-          </p>
+      <section className="max-w-2xl rounded-xl border bg-card p-5 shadow-sm sm:p-7">
+        <div className="flex items-start gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-secondary text-forest">
+            <Store aria-hidden="true" className="size-6" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Action required
+            </p>
+            <h2 className="mt-1 font-heading text-xl font-bold">
+              Vendor applications
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Review each shop and its location before it can publish products.
+            </p>
+          </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-140 text-left text-xs">
-            <thead className="bg-[#f7f9f6] text-[10px] uppercase tracking-wider text-[#849087]">
-              <tr>
-                {["Vendor", "Category", "Submitted", "Status"].map((h) => (
-                  <th key={h} className="px-4 py-3 font-semibold">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["Fresh Farm Supplies", "Groceries", "Today", "Pending review"],
-                [
-                  "Nakuru Home Store",
-                  "Household",
-                  "Yesterday",
-                  "Pending review",
-                ],
-                ["Tech Corner", "Electronics", "2 Dec", "Approved"],
-              ].map((row) => (
-                <tr key={row[0]} className="border-t border-[#edf0eb]">
-                  {row.map((cell, i) => (
-                    <td key={i} className="px-4 py-3">
-                      <span
-                        className={
-                          i === 3
-                            ? "rounded-full bg-[#f2f4f1] px-2.5 py-1 text-[10px] font-semibold text-[#647168]"
-                            : ""
-                        }
-                      >
-                        {cell}
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-6 rounded-lg bg-secondary/40 p-4">
+          {loaded?.key !== key ? (
+            <p role="status" className="text-sm">
+              Loading pending applications...
+            </p>
+          ) : loaded.error ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="alert" className="text-sm text-destructive">
+                {loaded.error}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAttempt((value) => value + 1)}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <ClipboardCheck
+                aria-hidden="true"
+                className="size-4 text-forest"
+              />
+              {loaded.count} {loaded.count === 1 ? "shop needs" : "shops need"}{" "}
+              review
+            </p>
+          )}
         </div>
+        <Button asChild variant="marketplace" size="touch" className="mt-5">
+          <Link to="/admin/vendors?status=PENDING">
+            Open vendor applications <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
       </section>
     </PortalShell>
-  );
-}
-function Metric({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-xl border border-[#e5eae3] bg-white p-4">
-      <div className="flex items-center gap-2 text-[#748278]">
-        {icon}
-        <span className="text-xs font-medium">{label}</span>
-      </div>
-      <p className="mt-3 font-heading text-2xl font-bold">{value}</p>
-    </div>
   );
 }

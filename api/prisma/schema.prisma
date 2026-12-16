@@ -158,6 +158,23 @@ model Category {
   products Product[]
 }
 
+// Service taxonomy is separate from product categories. Only two levels:
+// a top-level service group and its subcategories.
+model ServiceCategory {
+  id          Int               @id @default(autoincrement())
+  name        String
+  slug        String            @unique
+  description String?
+  isActive    Boolean           @default(true)
+  parentId    Int?
+  parent      ServiceCategory?  @relation("ServiceCategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    ServiceCategory[] @relation("ServiceCategoryTree")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([parentId, isActive])
+}
+
 // ---------- Reviews ----------
 
 // rating is 1 to 5. The API checks that, because Prisma can't.

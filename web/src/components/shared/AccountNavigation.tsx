@@ -15,6 +15,7 @@ import { safeReturnPath, signOut, useSession } from "@/features/auth/session";
 import { useWishlistCount } from "@/features/shopper/wishlist";
 import { Button } from "@/components/ui/button";
 import { workspaceForRole } from "@/features/auth/workspace";
+import { AccountAvatar } from "@/components/shared/AccountAvatar";
 
 const accountLinks = [
   { to: "/account", label: "My account", icon: UserRound },
@@ -53,7 +54,9 @@ export function AccountNavigation() {
           aria-label="Account menu"
           className="gap-1 px-2 text-inherit data-[state=open]:bg-secondary data-[state=open]:text-secondary-foreground"
         >
-          <UserRound aria-hidden="true" className="size-5" />
+          {session ? (
+            <AccountAvatar key={session.user.id} name={session.user.name} photoUrl={session.user.photoUrl} />
+          ) : <UserRound aria-hidden="true" className="size-5" />}
           <span className="hidden max-w-36 truncate sm:inline">
             {session
               ? `Hi, ${session.user.name.trim().split(/\s+/)[0] || "there"}`

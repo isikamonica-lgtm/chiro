@@ -1,10 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 export type AuthUser = {
   id: number;
   name: string;
   email: string;
   role: string;
+  photoUrl?: string | null;
 };
 type Session = { accessToken: string; user: AuthUser };
 export class ApiError extends Error {
@@ -64,6 +65,26 @@ export function getSessionUserId() {
 }
 export function updateSessionUser(user: AuthUser) {
   if (session && session.user.id === user.id) setSession({ ...session, user });
+}
+
+// Login responses omit profile media. Hydrate once per token, and discard
+// responses from a previous session if the person signs out or switches users.
+export function useSessionProfileSync() {
+  const current = useSession();
+  const token = current?.accessToken;
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    authRequest<AuthUser>("me", undefined, controller.signal)
+      .then((user) => {
+        if (!controller.signal.aborted && session?.accessToken === token &&
+            user?.id === session.user.id && typeof user.name === "string" &&
+            typeof user.email === "string" && typeof user.role === "string")
+          updateSessionUser(user);
+      })
+      .catch(() => { /* Keep cached identity during temporary connection failures. */ });
+    return () => controller.abort();
+  }, [token]);
 }
 
 export async function apiRequest<T>(

@@ -47,13 +47,16 @@ The live `DATABASE_URL` points at the Neon project's `development` branch. The `
 
 ### First admin on a new database
 
-With `DATABASE_URL`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` set for the new database, run from `api/`:
+Use a separate, empty production database. With `DATABASE_URL`, `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` set for that database, run from `api/` after applying migrations:
 
 ```bash
-npm run seed
+npx prisma migrate deploy
+npm run bootstrap:admin
 ```
 
-`api/prisma/seed-demo.sh` is for local demo data and needs your own `DEMO_PASSWORD`. Don't run it against the deployed database.
+`bootstrap:admin` creates only the first admin and is safe to rerun: it leaves an existing admin unchanged. Sign in, open `/admin/locations`, and add the counties, towns and neighbourhoods where Chiro will operate. Neighbourhoods need map-centre coordinates for nearby discovery. New areas appear in location pickers immediately. Then use the Products and Services tabs at `/admin/categories` to enter the categories you intend to offer. The Services tab prepares the taxonomy; live service listings are not connected yet.
+
+`npm run seed` adds starter locations and categories for development. `api/prisma/seed.ts` and `api/prisma/seed-demo.sh` add demo accounts or vendors. Do not run any of these against the production database. An existing development database is not made clean by running `bootstrap:admin`; use a separate empty database instead.
 
 ## Web app (`web/`) on Vercel
 
