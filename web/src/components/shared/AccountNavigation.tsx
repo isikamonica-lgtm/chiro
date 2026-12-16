@@ -14,6 +14,7 @@ import { Link, useLocation } from "react-router";
 import { safeReturnPath, signOut, useSession } from "@/features/auth/session";
 import { useWishlistCount } from "@/features/shopper/wishlist";
 import { Button } from "@/components/ui/button";
+import { workspaceForRole } from "@/features/auth/workspace";
 
 const accountLinks = [
   { to: "/account", label: "My account", icon: UserRound },
@@ -33,6 +34,8 @@ const itemClass =
 
 export function AccountNavigation() {
   const session = useSession();
+  const workspace = workspaceForRole(session?.user.role);
+  const WorkspaceIcon = workspace?.icon;
   const count = useWishlistCount();
   const { pathname, search } = useLocation();
   const returnTo = encodeURIComponent(safeReturnPath(pathname + search));
@@ -94,6 +97,20 @@ export function AccountNavigation() {
                   </Link>
                 </DropdownMenu.Item>
               ))}
+              {workspace && WorkspaceIcon && (
+                <>
+                  <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                  <DropdownMenu.Label className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+                    Your workspace
+                  </DropdownMenu.Label>
+                  <DropdownMenu.Item asChild>
+                    <Link to={workspace.to} className={itemClass}>
+                      <WorkspaceIcon aria-hidden="true" className="size-4 shrink-0" />
+                      {workspace.label}
+                    </Link>
+                  </DropdownMenu.Item>
+                </>
+              )}
               <DropdownMenu.Separator className="my-1 h-px bg-border" />
               <DropdownMenu.Item className={itemClass} onSelect={signOut}>
                 <LogOut aria-hidden="true" className="size-4" />

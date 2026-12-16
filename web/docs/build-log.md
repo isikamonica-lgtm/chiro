@@ -4,6 +4,12 @@ Use this log to record build decisions, errors, fixes, and workarounds that may 
 
 ## Entries
 
+### 2026-12-16 · Account access to role workspaces
+
+- **Context** Vendor, admin and rider routes existed but required users to type their workspace URL.
+- **Decision** Add a shared role-to-workspace mapping for VENDOR → `/vendor`, ADMIN → `/admin`, and RIDER → `/tasker`. Both the shared profile dropdown and the desktop/mobile account menu show a Your workspace section beneath Profile & security. Guests, shoppers, unsupported roles and the sample account preview have no workspace link. Existing route guards and API permissions remain authoritative.
+- **Verification** Frontend build passed; lint has only the existing three portal/tasker warnings. Role visibility and destinations are checked in isolated browser sessions with mocked accounts.
+
 ### 2026-12-10 · Save vendor photos and product galleries with Cloudinary
 
 - **Decision** Add an owned ProductMedia relation and nullable Vendor.imageUrl. Existing Product.imageUrl remains the first image cover for product cards. Gallery saves accept at most six ordered uploaded assets and reject a video cover, wrong owner, wrong purpose or unapproved vendor. Store photo saves use an owned store-purpose image. Detaching media retains Cloudinary originals pending a retention job.

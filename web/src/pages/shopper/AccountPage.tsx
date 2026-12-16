@@ -46,6 +46,7 @@ import {
 import { useWishlistCount } from "@/features/shopper/wishlist";
 import WishlistPage from "./WishlistPage";
 import ServiceRequestsPage from "./ServiceRequestsPage";
+import { workspaceForRole } from "@/features/auth/workspace";
 
 type Profile = AuthUser & {
   photoUrl?: string | null;
@@ -515,6 +516,8 @@ function AccountWorkspace({
   const location = useLocation();
   const navigate = useNavigate();
   const wishlistCount = useWishlistCount();
+  const workspace = preview ? null : workspaceForRole(profile.role);
+  const WorkspaceIcon = workspace?.icon;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousPath = useRef(location.pathname);
   const base = preview ? "/account/preview" : "/account";
@@ -622,6 +625,21 @@ function AccountWorkspace({
             className="divide-y p-2 lg:space-y-1 lg:divide-y-0 lg:p-0"
           >
             {links}
+            {workspace && WorkspaceIcon && (
+              <div className="mt-3 border-t pt-3">
+                <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Your workspace
+                </p>
+                <Link
+                  to={workspace.to}
+                  className="flex min-h-14 items-center gap-3 rounded-lg px-4 text-sm font-semibold text-primary transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-ring lg:min-h-12"
+                >
+                  <WorkspaceIcon aria-hidden="true" className="size-5 shrink-0" />
+                  <span className="min-w-0 flex-1">{workspace.label}</span>
+                  <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+                </Link>
+              </div>
+            )}
             <div className="mt-3 border-t pt-3">
               <Button
                 type="button"
