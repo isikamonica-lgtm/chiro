@@ -181,6 +181,12 @@ function invalidateProducts() {
   for (const [key, entry] of resources)
     if (key.startsWith("products:")) entry.invalidate();
 }
+function invalidateCategories() {
+  restore();
+  stored.delete("categories:v1");
+  persist();
+  resources.get("categories:v1")?.invalidate();
+}
 export function invalidatePublicProducts() {
   invalidateProducts();
   try {
@@ -189,8 +195,20 @@ export function invalidatePublicProducts() {
     /* Same-tab invalidation still works. */
   }
 }
+export function invalidatePublicCategories() {
+  invalidateCategories();
+  invalidateProducts();
+  try {
+    localStorage.setItem(invalidationKey, `categories:${crypto.randomUUID()}`);
+  } catch {
+    /* Same-tab invalidation still works. */
+  }
+}
 window.addEventListener("storage", (event) => {
-  if (event.key === invalidationKey) invalidateProducts();
+  if (event.key === invalidationKey) {
+    if (event.newValue?.startsWith("categories:")) invalidateCategories();
+    invalidateProducts();
+  }
 });
 window.addEventListener("focus", () => {
   for (const entry of resources.values())

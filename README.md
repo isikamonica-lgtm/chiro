@@ -10,7 +10,7 @@ Chiro is a local-first marketplace for Kenya. It helps buyers find products from
 
 ## See it in action
 
-Screens from the live app. The shop and cart show the sample catalogue, which appears before a browsing area is chosen. The admin screen shows sample figures.
+Earlier screenshots from the app. The shop and cart show sample catalogue content; the admin screenshot shows the former sample overview. The current local admin overview and vendor review queue use the API.
 
 ![Step 1, browse the shop: category filters and sample products priced in shillings](docs/screenshots/shop.jpg)
 
@@ -73,6 +73,8 @@ npm run start:dev
 
 The API runs on `http://localhost:1510`. Optional demo data: set `DEMO_PASSWORD` in `.env`, then with the API running, run `bash prisma/seed-demo.sh` from `api/` (needs `psql`).
 
+`npm run seed` adds development starter areas and categories. For an empty production database, apply migrations and run `npm run bootstrap:admin` instead. This creates only the initial admin; areas are then entered in `/admin/locations`.
+
 For media uploads, follow the [Cloudinary setup guide](api/docs/media.md). Store Cloudinary credentials only in the API environment and apply the included migrations to the intended database. No real credentials are included in this repository.
 
 ### Frontend
@@ -113,6 +115,7 @@ Runs on `http://localhost:1510` by default. Protected routes need the header `Au
 | `POST /auth/register`, `POST /auth/login` | Anyone | Create an account, get a token |
 | `GET /auth/me`, `PATCH /auth/me` | Signed in | Read or update your own account |
 | `GET /locations`, `GET /categories` | Anyone | Places and product categories |
+| `GET /service-categories` | Anyone | Active service groups and subcategories; service listings still use preview data |
 | `GET /products` | Anyone | Search, shops within about 3 km first; `scope=all` widens |
 | `GET /products/:id` | Anyone | One public product |
 | `POST /media/upload` | Signed in | Upload an image or video |
@@ -124,7 +127,9 @@ Runs on `http://localhost:1510` by default. Protected routes need the header `Au
 | `POST /checkout`; `GET /checkout`; `GET /checkout/:id` | Shopper | Place and track orders |
 | `GET /rider/deliveries`, `/available`, `/:id`; `POST /:id/accept`; `PATCH /:id/picked-up`, `/:id/delivered` | Rider | Deliveries |
 | `GET`, `PATCH /admin/vendors` | Admin | Approve or reject vendors |
-| `POST`, `PATCH`, `DELETE /admin/categories` | Admin | Manage categories |
+| `GET`, `POST`, `PATCH`, `DELETE /admin/locations` | Admin | List, add, edit and remove unused service areas |
+| `GET`, `POST`, `PATCH`, `DELETE /admin/categories` | Admin | List categories with product counts, add, rename and remove unused categories |
+| `GET`, `POST`, `PATCH`, `DELETE /admin/service-categories` | Admin | Manage service groups, subcategories and visibility |
 | `GET`, `PATCH /admin/users` | Admin | List and suspend users |
 | `GET /admin/orders`, `/admin/orders/:id`; `PATCH /admin/orders/:id/rider`; `GET /admin/riders` | Admin | Orders and rider assignment |
 
@@ -178,7 +183,7 @@ Individual contributions and pull requests will be recorded in `CONTRIBUTIONS.md
 - The MVP uses manual rider assignment. Automatic dispatch and online payments are planned for later phases.
 - Nearby discovery is based on an approximate 3 km radius. Delivery timing depends on vendor preparation time and the trip from each shop to the buyer.
 - The web app can't place orders yet, and it doesn't use the cart API.
-- The vendor and admin screens show sample data. The rider screens use the API.
+- Vendor Products and Photos & media use the API; vendor overview and insights still show sample figures. The admin overview, vendor approval queue, locations and categories use the API. The rider screens use the API.
 - The live API sleeps when idle, so the first request can fail. Wait about a minute and try again.
 - Image and video uploads don't work on the live app.
 - The live shop lists test products.
@@ -194,8 +199,8 @@ Each portal needs a signed-in account with the matching role. Use the normal fro
 
 | Workspace | Role | Routes | Data |
 | --- | --- | --- | --- |
-| Admin | Admin | `/admin` | Sample |
-| Vendor | Vendor | `/vendor`, `/vendor/products`, `/vendor/insights` | Sample |
+| Admin | Admin | `/admin`, `/admin/vendors`, `/admin/locations`, `/admin/categories` | Live pending count, vendor application review, locations, and separate Products and Services category tabs |
+| Vendor | Vendor | `/vendor`, `/vendor/products`, `/vendor/media`, `/vendor/insights` | Live products and media; sample overview and insights |
 | Tasker | Rider | `/tasker`, `/tasker/tasks`, `/tasker/history` | Delivery API |
 | Rider compatibility routes | Rider | `/rider`, `/rider/tasks`, `/rider/history` | Delivery API |
 

@@ -134,8 +134,8 @@ export function VendorPortal() {
       }
       subtitle={
         page === "insights"
-          ? "Understand what sells and when customers are most active."
-          : "Keep your catalogue and orders organised."
+          ? "Sample insights until real sales reporting is connected."
+          : "Overview preview. Manage live listings in Products."
       }
       nav={nav}
     >
@@ -156,7 +156,7 @@ export function VendorPortal() {
             />
             <Metric
               icon={<Package className="size-4" />}
-              label="Listed products"
+              label="Sample products"
               value={String(vendorProducts.length)}
               note={`${inStockCount} currently in stock`}
             />
@@ -169,9 +169,9 @@ export function VendorPortal() {
           </div>
           <div className="mt-8 flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold">Product list</h2>
+              <h2 className="text-base font-bold">Sample catalogue preview</h2>
               <p className="mt-0.5 text-xs text-[#829087]">
-                A quick view of your current catalogue.
+                Open Products to see and update your real catalogue.
               </p>
             </div>
             <Link

@@ -4,6 +4,86 @@ Use this log to record build decisions, errors, fixes, and workarounds that may 
 
 ## Entries
 
+### 2026-12-16 · Admin user access management
+
+- **Area** `/admin/users`, linked from the admin sidebar and icon-only bottom navigation.
+- **Decision** Use existing `GET /admin/users` search/role/pagination and `PATCH /admin/users/:id` isActive endpoints. Show name, email, role, join date and Active/Suspended state. Require an explicit confirmation before suspension/reactivation, disable duplicate submissions and self-suspension, preserve API failures and refresh the list after success. Vendor access changes invalidate the public product cache. No role changes or account deletion are added.
+- **Mobile** Six admin icons fit at 320px with 44px minimum width and 48px height for each target. Desktop keeps the labelled sidebar.
+- **Verification** Web build passed; lint reports only the existing three warnings. Mocked browser checks passed at 320, 768 and 1440px for cancellation without mutation, suspension/reactivation payloads and refreshed state, self-suspension protection, search, role filtering, server pagination, rejected writes and no horizontal overflow. No real account was suspended or reactivated.
+- **Follow-up** Verify with a team-owned development account before rollout. The existing API has no status filter, suspension reason or admin audit history; those require separate backend work.
+
+### 2026-12-16 · Bottom navigation for smaller workspaces
+
+- **Decision** All PortalShell workspaces use a fixed icon-only bottom navigation below the lg breakpoint (1024px), replacing the admin's horizontal text strip and exposing vendor/tasker navigation previously hidden with the sidebar. Desktop retains its labelled sidebar. Each icon has an accessible name, title, visible active indicator and at least a 48px touch target.
+- **Layout** Add bottom content padding and device safe-area spacing so the fixed bar does not cover the last page controls. Limit the inner bar width on tablets and distribute icons evenly. Use existing role routes and the shared shell so all workspace pages inherit the design.
+- **Verification** Build and lint checked; only the existing portal/tasker warnings remain. Isolated mobile/tablet/desktop checks cover active state, navigation destinations, touch targets, fixed position and horizontal overflow.
+
+### 2026-12-16 · Admin orders and rider assignment
+
+- **Area** `/admin/orders`, linked from shared admin navigation.
+- **Decision** Use the existing admin orders list/detail, riders list and rider assignment endpoints. Each vendor's order has its own rider. Show pickup store, buyer delivery details, ordered units, subtotal and status; filters persist in the URL and details can be opened directly with `?order=ID`. Mobile opens a separate detail panel with Back to orders. Show ten list entries at a time with local pagination because the API has no paging contract.
+- **Assignment** List active rider accounts, require confirmation for assignment or reassignment, disable the current rider choice, and block assignment controls for delivered/cancelled orders. Show a handover reminder for already picked-up orders. Preserve server error messages without claiming assignment succeeded, and refresh the list after a successful write.
+- **Verification** Frontend build and lint passed with existing warnings. Isolated desktop/mobile checks passed explicit confirmation, assignment payload and success, closed order controls, status filtering, server conflict display and no horizontal overflow. No live order was reassigned during testing.
+- **Next** Verify a controlled live assignment with a team-owned development order, then build admin user management. Add server-side order pagination when needed.
+
+### 2026-12-16 · Shared account photo and initials
+
+- **Decision** Marketplace account triggers and admin/vendor/tasker identity badges reuse AccountAvatar: show the saved photo in a circular thumbnail, or initials from the first two names (Steve Okoth Odumbe → SO). A failed image falls back to initials. Signed-out marketplace visitors retain the person icon.
+- **Session** Add optional photoUrl to the frontend identity and hydrate the existing auth/me endpoint once per session token, since login omits profile media. Saving a profile already updates the shared session, so saved photo changes propagate to both headers. Ignore requests from an expired or switched session and keep cached identity on temporary connection failures.
+- **Verification** Frontend build passed; lint retains only the existing three warnings. Isolated browser checks exercise saved-photo hydration, no photo and broken-image fallback across shopper, admin, vendor and rider headers.
+
+### 2026-12-16 · Explicit workspace account actions
+
+- **Fix** The shared portal identity badge opened sign-out directly. Replace it with a keyboard-accessible dropdown containing Back to marketplace, My account and an explicit Sign out action. Returning to the public site keeps the session; signing out clears it and returns home. Vendor and tasker badges now use the signed-in name and initials instead of placeholder identities.
+- **Verification** Frontend build passed; lint reports the existing three warnings. Isolated browser checks cover badge opening, public-site access without losing the session, and explicit sign-out across admin, vendor and rider workspaces on mobile and desktop.
+
+### 2026-12-16 · Account access to role workspaces
+
+- **Context** Vendor, admin and rider routes existed but required users to type their workspace URL.
+- **Decision** Add a shared role-to-workspace mapping for VENDOR → `/vendor`, ADMIN → `/admin`, and RIDER → `/tasker`. Both the shared profile dropdown and the desktop/mobile account menu show a Your workspace section beneath Profile & security. Guests, shoppers, unsupported roles and the sample account preview have no workspace link. Existing route guards and API permissions remain authoritative.
+- **Verification** Frontend build passed; lint has only the existing three portal/tasker warnings. Role visibility and destinations are checked in isolated browser sessions with mocked accounts.
+
+### 2026-12-11 · Live vendor product catalogue
+
+- **Area** `/vendor/products`, vendor workspace navigation and product API integration.
+- **Context** Admin categories and vendor approvals were verified, but the vendor Products screen still showed local sample inventory and stock buttons with no API effect.
+- **Decision or fix** Replace that screen with a paged live list and editor for name, category, description, KSh price, unit, stock and visibility. Hide uses the existing soft delete endpoint, so old orders retain their product reference. A hidden product can be published again through Edit. Use the existing Photos & media page to add product media after creation. Invalidate the shopper catalogue cache after each mutation.
+- **Verification** Frontend build and lint pass. An isolated browser check passed create, edit, hide and pending-vendor error states using mocked API responses. A real approved-vendor round trip remains to be checked.
+- **Follow-up** Replace the vendor overview sample figures and build vendor fulfilment.
+
+### 2026-12-11 · Separate service categories tab
+
+- **Decision** Split Admin → Categories into Products and Services tabs. Keep the existing product category table and API separate. Add a ServiceCategory hierarchy with top-level groups and one level of subcategories, stable slugs, optional descriptions and Active/Inactive visibility. Names can change without changing saved slugs. The public service-category route returns only active parent groups and active children.
+- **Safety** Admins cannot nest a third level or delete a group while it has subcategories. The API checks those rules again on write. The Services tab requires a typed-name confirmation before deletion. No service listing model exists yet, so this tab cannot report linked service offers and does not alter the fixture-based Find services page.
+- **Database** Applied `20261211040000_add_service_categories` to the configured development/test Neon database. Existing product categories, vendors, locations and service preview records were not changed, and no service category records were seeded.
+- **Verification** Prisma schema validation, client generation, API/web builds and API lint passed. Five service-category service tests passed for public visibility, hierarchy, slug stability, update and guarded deletion. Mocked mobile admin flow passed both tabs, group/subcategory creation, inactive update, child deletion guard and no horizontal overflow.
+- **Next** Verify one real admin service category round trip, then connect live provider listings and service filters to this taxonomy. Service-provider applications, quotes and bookings still need their own backend contracts.
+
+### 2026-12-11 · Admin product categories
+
+- **Context** The project lead confirmed a live location create/delete and a vendor application. A clean database still needs an admin path to create product categories before vendors can publish products.
+- **Decision** Add `/admin/categories` with an alphabetical searchable list, product counts, create, rename and typed-name delete confirmation. The API refuses to delete a category linked to products and also handles a new link added between the list read and deletion. This manages top-level product categories only; service categories are separate work.
+- **Cache** Invalidate the public category and product snapshots after an admin category change, including other tabs, so shopper filters and product labels refresh promptly.
+- **Verification** API and web builds pass. API lint passes and three category service tests pass for usage counts and deletion safety. Web lint passes with the existing portal/tasker warnings. A mocked mobile flow passed create, rename, delete, linked-product guard, alphabetical order and no horizontal overflow. No real categories were changed during implementation.
+- **Follow-up** Verify a real admin category round trip and confirm an approved vendor can select the category when publishing. Draft/Active locations, vendor product editor and admin order management remain open.
+
+### 2026-12-10 · Admin location rollout and clean bootstrap
+
+- **Decision** Add an admin-only Locations page and API for county → town → neighbourhood management. Neighbourhoods require a centre point for nearby discovery. New areas appear in public location lists immediately; Draft and Active rollout controls are a later step.
+- **Deletion** Show child-area, user and vendor counts. Require the admin to type the area name before deletion. The API refuses deletion while any of those records are linked, including when a link appears after the page loaded. No existing location records were deleted as part of this work.
+- **Clean start** Add `npm run bootstrap:admin` for a fresh production database. It creates only an initial admin and does not add starter areas, categories or demo vendors. Keep `npm run seed` for development fixtures. A separate production database remains necessary; this command does not clean an existing database.
+- **Verification** API and web builds pass. API lint passes. Four location-service tests pass for parent hierarchy, required map centre, safe deletion and blocked deletion. Web lint passes with the existing portal/tasker warnings. End-to-end admin CRUD against a running API remains to be checked before deployment.
+- **Follow-up** Add Draft and Active area status before controlled public rollout, and add an admin path for creating production categories. No production migration or data deletion was run.
+- **Visual update** Group the area tree into county cards with town branches and neighbourhood rows. Distinct icons, hierarchy labels, counts, selection and hover states make the levels easier to scan. A mocked desktop and mobile preview showed no horizontal overflow; no live area records were changed.
+- **Tree controls** Counties and towns now start collapsed and have separate, labelled expand controls so admins can open only the branch they need while still selecting an area for details. Sort counties, each county’s towns, each town’s neighbourhoods, and add-area parent options alphabetically. Newly created towns and neighbourhoods reveal their parent branch. A mocked mobile interaction check passed open/close, alphabetical order and no horizontal overflow; the frontend build passes.
+- **Tree height** Cap the scrollable county list at the smaller of 34rem and 65% of the viewport height. Keep the Coverage tree heading and county count outside the scroll region so a long location list does not stretch the page.
+
+### 2026-12-10 · Connect the admin vendor approval queue
+
+- **Decision** Replace the sample admin overview metrics with a live count of pending applications and a direct link to the review queue. Add `/admin/vendors` with Pending, Approved and Rejected lists, a business/owner/location detail view, pagination and mobile list-to-detail navigation. Use the existing admin endpoints and their fields; the application has no category value to invent.
+- **Review safety** Require a second explicit confirmation for approval. Rejection requires a reason of up to 500 characters. Preserve API errors and support list refresh. The current backend allows decisions only from Pending and provides no reversal or rejected-application resubmission.
+- **Verification** Frontend build and lint passed with only the existing portal/tasker warnings. Controlled desktop and phone browser checks passed for approval, reasoned rejection, status changes, back navigation and no horizontal overflow. A read-only admin login and pending-list request succeeded against the running development API. No real application was approved or rejected during this check. Work remains uncommitted.
+
 ### 2026-12-10 · Save vendor photos and product galleries with Cloudinary
 
 - **Decision** Add an owned ProductMedia relation and nullable Vendor.imageUrl. Existing Product.imageUrl remains the first image cover for product cards. Gallery saves accept at most six ordered uploaded assets and reject a video cover, wrong owner, wrong purpose or unapproved vendor. Store photo saves use an owned store-purpose image. Detaching media retains Cloudinary originals pending a retention job.

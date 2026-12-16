@@ -14,6 +14,8 @@ import { Link, useLocation } from "react-router";
 import { safeReturnPath, signOut, useSession } from "@/features/auth/session";
 import { useWishlistCount } from "@/features/shopper/wishlist";
 import { Button } from "@/components/ui/button";
+import { workspaceForRole } from "@/features/auth/workspace";
+import { AccountAvatar } from "@/components/shared/AccountAvatar";
 
 const accountLinks = [
   { to: "/account", label: "My account", icon: UserRound },
@@ -33,6 +35,8 @@ const itemClass =
 
 export function AccountNavigation() {
   const session = useSession();
+  const workspace = workspaceForRole(session?.user.role);
+  const WorkspaceIcon = workspace?.icon;
   const count = useWishlistCount();
   const { pathname, search } = useLocation();
   const returnTo = encodeURIComponent(safeReturnPath(pathname + search));
@@ -50,7 +54,9 @@ export function AccountNavigation() {
           aria-label="Account menu"
           className="gap-1 px-2 text-inherit data-[state=open]:bg-secondary data-[state=open]:text-secondary-foreground"
         >
-          <UserRound aria-hidden="true" className="size-5" />
+          {session ? (
+            <AccountAvatar key={session.user.id} name={session.user.name} photoUrl={session.user.photoUrl} />
+          ) : <UserRound aria-hidden="true" className="size-5" />}
           <span className="hidden max-w-36 truncate sm:inline">
             {session
               ? `Hi, ${session.user.name.trim().split(/\s+/)[0] || "there"}`
@@ -94,6 +100,20 @@ export function AccountNavigation() {
                   </Link>
                 </DropdownMenu.Item>
               ))}
+              {workspace && WorkspaceIcon && (
+                <>
+                  <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                  <DropdownMenu.Label className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+                    Your workspace
+                  </DropdownMenu.Label>
+                  <DropdownMenu.Item asChild>
+                    <Link to={workspace.to} className={itemClass}>
+                      <WorkspaceIcon aria-hidden="true" className="size-4 shrink-0" />
+                      {workspace.label}
+                    </Link>
+                  </DropdownMenu.Item>
+                </>
+              )}
               <DropdownMenu.Separator className="my-1 h-px bg-border" />
               <DropdownMenu.Item className={itemClass} onSelect={signOut}>
                 <LogOut aria-hidden="true" className="size-4" />
